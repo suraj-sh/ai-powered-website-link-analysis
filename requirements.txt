@@ -1,0 +1,23 @@
+# Backend framework
+fastapi
+uvicorn[standard]
+
+# Data validation and configuration
+pydantic
+pydantic-settings
+python-dotenv
+
+# HTTP requests and HTML parsing
+httpx
+beautifulsoup4
+
+# LangChain and LLM providers
+langchain
+langchain-core
+langchain-openai
+langchain-google-genai
+
+# Testing
+pytest
+pytest-asyncio
+respx
