@@ -175,7 +175,7 @@ Once the application is running, access Swagger UI at:
 ### 1. Clone the Repository
 
 ```bash
-git clone <YOUR_GITHUB_REPOSITORY_URL>
+git clone "https://github.com/suraj-sh/ai-powered-website-link-analysis.git" ai_link_analysis
 cd ai_link_analysis
 ```
 
@@ -265,6 +265,16 @@ ai_link_analysis/
 │   ├── main.py
 │   └── schemas.py
 │
+├──docs/
+│    ├──screenshots/
+│       ├── 01-server-running.png
+│       ├── 02-swagger-api-request.png
+│       ├── 03-link-analysis-results.png
+│       ├── 04-gemini-integration-logs.png
+│       ├── 05-error-handling.png
+│       ├── 06-test-results.png
+│       └── link-analysis-response.json
+│
 ├── tests/
 │   ├── test_analysis_service.py
 │   ├── test_link_analysis.py
@@ -332,6 +342,34 @@ The test suite covers:
 - Structured output validation.
 - Service and competitor evidence validation.
 - API success and error responses.
+
+## Screenshots and Evidence
+
+The following screenshots demonstrate the API execution, website analysis workflow, LLM integration, error handling, and test results.
+
+### 1. API Server Running
+![API Server Running](docs/screenshots/01-server-running.png)
+
+### 2. Swagger UI – POST /link-analysis
+![Swagger API Request](docs/screenshots/02-swagger-api-request.png)
+
+### 3. Website Analysis Results
+![Link Analysis Results](docs/screenshots/03-link-analysis-results.png)
+
+### 4. Gemini Integration Logs
+![Gemini Integration Logs](docs/screenshots/04-gemini-integration-logs.png)
+
+### 5. Error Handling
+![Error Handling](docs/screenshots/05-error-handling.png)
+
+### 6. Automated Test Results
+![Test Results](docs/screenshots/06-test-results.png)
+
+### Sample JSON Response
+
+A complete sample response is available here:
+
+[View Link Analysis JSON Response](docs/screenshots/link-analysis-response.json)
 
 ## Current Limitations
 
