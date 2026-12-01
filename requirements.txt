@@ -17,6 +17,9 @@ langchain-core
 langchain-openai
 langchain-google-genai
 
+# External web research
+tavily-python
+
 # Testing
 pytest
 pytest-asyncio

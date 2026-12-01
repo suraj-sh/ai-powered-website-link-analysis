@@ -24,12 +24,18 @@ class BrandInfo(BaseModel):
 
 
 # 4. COMPETITOR ANALYSIS
+class CompetitorSource(BaseModel):
+    title: str
+    url: str
+    supporting_evidence: str
+
 class Competitor(BaseModel):
     name: str
     website: str | None = None
     overview: str
     strengths: list[str] = Field(default_factory=list)
     weaknesses_or_gaps: list[str] = Field(default_factory=list)
+    sources: list[CompetitorSource] = Field(default_factory=list)
 
     reason_for_relevance: str = Field(
         description="Why this business could be a competitor"
@@ -38,7 +44,6 @@ class Competitor(BaseModel):
     evidence_type: Literal["researched", "ai_suggested"] = Field(
         description="Whether this competitor was independently researched or only suggested by AI"
     )
-
 
 class CompetitorAnalysis(BaseModel):
     brand_overview: str

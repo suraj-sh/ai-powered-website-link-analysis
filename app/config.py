@@ -9,6 +9,7 @@ class Settings(BaseSettings):
 
     openai_api_key: SecretStr | None = None
     google_api_key: SecretStr | None = None
+    tavily_api_key: SecretStr | None = None
 
     model_config = SettingsConfigDict(
         env_file=".env",

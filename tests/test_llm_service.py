@@ -1,18 +1,12 @@
-
+import pytest
 from types import SimpleNamespace
 from unittest.mock import AsyncMock
-
-import pytest
 from pydantic import SecretStr
 from langchain_core.exceptions import OutputParserException
-
 from app.services import llm_service
-from app.exceptions import (
-    LLMConfigurationError,
-    LLMProviderError,
-    LLMOutputError,
-)
+from app.exceptions import LLMConfigurationError, LLMProviderError, LLMOutputError
 from app.schemas import WebsiteContent
+from app.services.llm_service import build_analysis_prompt
 
 
 @pytest.fixture
@@ -177,3 +171,33 @@ async def test_configuration_error_is_not_converted_to_provider_error(
 
     with pytest.raises(LLMConfigurationError):
         await llm_service.analyze_website(website_data)
+
+
+def test_build_analysis_prompt_includes_research_results():
+    website_data = WebsiteContent(
+        url="https://example.com",
+        title="Example Software",
+        meta_description="Software for businesses.",
+        content="Example website content.",
+    )
+
+    research_results = [
+        {
+            "title": "Example Competitors",
+            "url": "https://research.example.com/competitors",
+            "content": "Several competing software platforms.",
+            "score": 0.85,
+        }
+    ]
+
+    prompt = build_analysis_prompt(
+        website_data,
+        research_results,
+    )
+
+    prompt_text = str(prompt)
+
+    assert "Example Software" in prompt_text
+    assert "Example Competitors" in prompt_text
+    assert "https://research.example.com/competitors" in prompt_text
+    assert "Several competing software platforms." in prompt_text
