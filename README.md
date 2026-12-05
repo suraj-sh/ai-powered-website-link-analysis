@@ -1,21 +1,23 @@
-# AI-Powered Website Link Analysis API
+# SiteIntel — AI-Powered Website Link Analysis
 
-An AI-powered REST API that analyzes a business website and generates structured insights into its brand, potential competitors, target search queries, SEO opportunities, services, and target audience.
+SiteIntel is an AI-powered website analysis application that helps businesses understand their brand positioning, identify potential competitors, discover target search queries, and uncover SEO and audience insights.
 
-The application extracts relevant website content, performs external competitor research using Tavily, and uses a Large Language Model (LLM) to generate a structured business analysis.
+The application combines a **React-based web interface** with a **FastAPI backend**. It extracts relevant website content, performs external competitor research using Tavily, and uses a Large Language Model (LLM) to generate structured business insights.
+
+Users can submit a website URL through the web interface and explore the generated analysis through a dashboard or inspect the raw API response as JSON.
 
 ## Live Demo
 
-The API is deployed and publicly accessible.
+The backend API is deployed and publicly accessible.
 
 - **[Interactive API Documentation (Swagger UI)](https://ai-powered-website-link-analysis-wg69.onrender.com/docs)**
 - **[API Base URL](https://ai-powered-website-link-analysis-wg69.onrender.com)**
 
-You can use the Swagger UI to test the `POST /link-analysis` endpoint by submitting a website URL.
-
-*A dedicated web interface is planned to make website analysis easier to use and explore.
+The web interface is being prepared for deployment. Until then, it can be run locally using the setup instructions below.
 
 ## Features
+
+### Website and Business Analysis
 
 - **Brand Analysis:** Identifies brand name, business category, and business overview.
 - **Competitor Analysis:** Identifies potential competitors using external web research through Tavily, evaluates their relevance, and generates insights into brand strengths, competitive advantages, and market opportunities.
@@ -25,10 +27,37 @@ You can use the Swagger UI to test the `POST /link-analysis` endpoint by submitt
 - **Service Identification:** Identifies up to five services based on website evidence, distinguishing explicitly mentioned services from inferred recommendations.
 - **Target Audience Analysis:** Identifies primary and secondary audiences, customer needs, industries, business types, and marketing segments.
 - **Structured Responses:** Uses Pydantic models to validate the generated analysis.
+
+### Web Interface
+
+- **Website Analysis Dashboard:** Presents generated insights in organized sections.
+- **JSON Viewer:** Allows developers to inspect the raw API response.
+- **Theme Switching:** Supports light and dark themes.
+- **Persistent Results:** Preserves the most recent analysis across page reloads using browser local storage.
+- **URL Validation:** Performs frontend validation and displays actionable error messages.
+- **Responsive Interface:** Adapts the dashboard to different screen sizes.
+
+### Backend and Infrastructure
+
 - **LLM Integration:** Uses Google Gemini through LangChain for website analysis.
+- **External Research:** Uses Tavily for competitor discovery and supporting research.
 - **Error Handling and Security:** Includes URL validation, SSRF protections, request timeouts, and controlled error responses.
+- **Independent Applications:** Separates the frontend and backend so they can be developed and deployed independently.
 
 ## Technology Stack
+
+### Frontend
+
+| Technology | Purpose |
+|---|---|
+| React | Component-based user interface |
+| TypeScript | Static typing |
+| Vite | Frontend development server and build tooling |
+| Tailwind CSS | Styling and responsive layouts |
+| Lucide React | Interface icons |
+| npm | Dependency management |
+
+### Backend
 
 | Technology | Purpose |
 |---|---|
@@ -45,20 +74,68 @@ You can use the Swagger UI to test the `POST /link-analysis` endpoint by submitt
 | Pytest | Automated testing |
 | Respx | Mocking HTTP requests during tests |
 
+### Deployment
+
+| Platform | Purpose |
+|---|---|
+| Render Web Services | FastAPI backend hosting |
+| Render Static Sites | React frontend hosting |
+| GitHub | Source control and repository hosting |
+
 ## Architecture
 
-The application follows a modular architecture that separates website extraction, AI analysis, validation, and API handling.
+SiteIntel follows a decoupled frontend-backend architecture.
+
+The frontend handles user interaction and presentation, while the backend is responsible for website extraction, external research, AI analysis, evidence validation, and structured API responses.
+
+### Application Architecture
+
+```text
+                 USER
+                   |
+                   v
+          React + TypeScript
+             (Frontend)
+                   |
+                   | HTTP POST
+                   | /link-analysis
+                   v
+             FastAPI API
+              (Backend)
+                   |
+          +--------+--------+
+          |        |        |
+          v        v        v
+       Website   Tavily   Gemini
+       Extract   Search    LLM
+          |        |        |
+          +--------+--------+
+                   |
+                   v
+          Evidence Validation
+                   |
+                   v
+          Pydantic Validation
+                   |
+                   v
+          Structured JSON Response
+                   |
+                   v
+            React Dashboard
+```
 
 ### Processing Workflow
 
-1. **API Request:** Receives a website URL through `POST /link-analysis`.
-2. **URL Validation:** Validates the URL and checks whether it points to a publicly accessible destination.
-3. **Website Extraction:** Uses HTTPX to retrieve website HTML and BeautifulSoup to extract the title, meta description, headings, and relevant text content.
-4. **Competitor Research:** Generates brand-related search queries and uses Tavily to retrieve external web results that may identify relevant competitors.
-5. **LLM Analysis:** Sends the extracted website information and retrieved research results to the configured LLM provider through LangChain. Google Gemini is the tested provider.
-6. **Structured Output:** Uses Pydantic schemas to validate the generated analysis.
-7. **Evidence Validation:** Checks explicitly identified services against extracted website content and competitor citations against retrieved Tavily source URLs and supporting content.
-8. **API Response:** Returns the validated analysis as structured JSON, distinguishing researched competitors from AI-suggested competitors.
+1. **User Input:** The user submits a website URL through the React interface.
+2. **API Request:** The frontend sends the URL to `POST /link-analysis`.
+3. **URL Validation:** The backend validates the URL and checks whether it points to a publicly accessible destination.
+4. **Website Extraction:** HTTPX retrieves website HTML and BeautifulSoup extracts the title, meta description, headings, and relevant text content.
+5. **Competitor Research:** Brand-related search queries are generated and Tavily retrieves relevant external search results.
+6. **LLM Analysis:** The extracted website information and retrieved research results are sent to the configured LLM provider through LangChain.
+7. **Structured Output:** Pydantic schemas validate the generated analysis.
+8. **Evidence Validation:** Explicitly identified services are checked against extracted website content, while competitor citations are checked against retrieved Tavily source URLs and supporting content.
+9. **API Response:** The backend returns the validated analysis as structured JSON.
+10. **Frontend Rendering:** React displays the analysis through the dashboard or JSON viewer.
 
 ## Tavily Integration and Competitor Research
 
@@ -259,55 +336,76 @@ The response above is an abbreviated structural illustration. Actual responses c
 
 ### Interactive API Documentation
 
-Once the application is running, access Swagger UI at:
+When running locally, access Swagger UI at:
 
-`http://localhost:4000/docs`
+`http://localhost:8000/docs`
+
+The deployed API documentation is available at:
+
+[https://ai-powered-website-link-analysis-wg69.onrender.com/docs](https://ai-powered-website-link-analysis-wg69.onrender.com/docs)
 
 ## Installation and Setup
+
+The frontend and backend are maintained as separate applications within the same repository. Each has its own dependencies and environment configuration.
 
 ### Prerequisites
 
 - Python 3.11 or later
-- [uv](https://docs.astral.sh/uv/)
+- Node.js and npm
+- [uv](https://docs.astral.sh/uv/) (recommended for Python dependency management)
 - Google Gemini API key
 - Tavily API key (optional, required for external competitor research)
 
 ### 1. Clone the Repository
 
 ```bash
-git clone "https://github.com/suraj-sh/ai-powered-website-link-analysis.git" ai_link_analysis
+git clone https://github.com/suraj-sh/ai-powered-website-link-analysis.git
 cd ai_link_analysis
 ```
 
-### 2. Create a Virtual Environment
+### 2. Backend Setup
 
-```bash
-uv venv
+Navigate to the backend directory:
+
+```powershell
+cd backend
+```
+
+Create a Python virtual environment:
+
+```powershell
+uv venv .venv
 ```
 
 Activate it on Windows PowerShell:
 
 ```powershell
-.venv\Scripts\Activate.ps1
+.\.venv\Scripts\Activate.ps1
 ```
-
-### 3. Install Dependencies
 
 Install the pinned dependency versions:
 
-```bash
+```powershell
 uv pip install -r requirements-lock.txt
 ```
 
 Alternatively, install the direct dependencies:
 
-```bash
+```powershell
 uv pip install -r requirements.txt
 ```
 
-### 4. Configure Environment Variables
+If you do not use uv, you can create the environment and install dependencies using Python and pip:
 
-Create a `.env` file in the project root.
+```powershell
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install -r requirements-lock.txt
+```
+
+### 3. Configure Backend Environment Variables
+
+Create a `.env` file inside the `backend/` directory.
 
 ```env
 LLM_PROVIDER=gemini
@@ -317,6 +415,8 @@ GOOGLE_API_KEY=your-google-api-key
 OPENAI_API_KEY=
 
 TAVILY_API_KEY=your-tavily-api-key
+
+FRONTEND_ORIGINS=http://localhost:5173
 ```
 
 The application supports the following provider configuration values:
@@ -332,61 +432,243 @@ Obtain a Tavily API key through [Tavily](https://tavily.com/).
 
 The Tavily API key is required for external competitor research. If it is not configured, competitor research cannot run, but the main website analysis can continue without it.
 
-**Important:** Never commit your `.env` file or expose API keys in your repository.
+`FRONTEND_ORIGINS` specifies the frontend origins permitted to make browser-based API requests. The local development origin is `http://localhost:5173`. For production, configure the deployed frontend URL in the backend hosting environment.
 
-### 5. Run the Application
+Never commit the actual `.env` file or expose API keys in the repository.
 
-```bash
-uvicorn app.main:app --host 0.0.0.0 --port 4000
+### 4. Run the Backend
+
+From the `backend/` directory, start FastAPI:
+
+```powershell
+python -m uvicorn app.main:app --reload --port 8000
 ```
 
 The API will be available at:
 
-`http://localhost:4000`
+`http://localhost:8000`
 
 Swagger documentation:
 
-`http://localhost:4000/docs`
+`http://localhost:8000/docs`
+
+### 5. Frontend Setup
+
+Open a separate terminal and navigate to the frontend directory from the project root:
+
+```powershell
+cd frontend
+```
+
+Install dependencies:
+
+```powershell
+npm install
+```
+
+### 6. Configure Frontend Environment Variables
+
+Create `frontend/.env.local`:
+
+```env
+VITE_API_URL=http://localhost:8000/link-analysis
+VITE_USE_MOCK_DATA=false
+```
+
+The frontend uses Vite environment variables to determine which backend API to communicate with.
+
+- Local development uses `.env.local`.
+- Production builds use production-mode environment variables configured through the deployment platform.
+
+The API URL is accessed in the application through:
+
+```typescript
+const API_URL = import.meta.env.VITE_API_URL
+```
+
+Vite variables prefixed with `VITE_` are exposed to browser-side code. Never store private API keys or secrets in frontend environment variables.
+
+### 7. Run the Frontend
+
+Start the Vite development server:
+
+```powershell
+npm run dev
+```
+
+The frontend will normally be available at:
+
+`http://localhost:5173`
+
+Make sure the FastAPI backend is running before submitting a live analysis request.
+
+### 8. Build the Frontend for Production
+
+To generate the optimized production build:
+
+```powershell
+npm run build
+```
+
+Vite generates the production files inside:
+
+```text
+frontend/dist/
+```
+
+The `dist/` directory contains the static files that can be served by a hosting platform such as Render Static Sites.
+
+To preview the production build locally:
+
+```powershell
+npm run preview
+```
+
+## Environment Configuration
+
+SiteIntel uses separate environment configuration for local development and production.
+
+| Configuration | Local Development | Production |
+|---|---|---|
+| Frontend API URL | `http://localhost:8000/link-analysis` | Deployed backend API URL |
+| Frontend origin | `http://localhost:5173` | Deployed frontend URL |
+| Backend API keys | `backend/.env` | Render environment variables |
+| Frontend configuration | `frontend/.env.local` | Render Static Site environment variables |
+
+The backend uses `FRONTEND_ORIGINS` to configure CORS.
+
+The frontend uses `VITE_API_URL` to select the API endpoint. No source-code changes are required when moving between local development and production.
+
+## Deployment
+
+The application is designed to deploy the frontend and backend independently on Render while keeping both in the same GitHub repository.
+
+### Backend Deployment — Render Web Service
+
+The FastAPI backend is deployed as a Render Web Service.
+
+| Setting | Value |
+|---|---|
+| Root Directory | `backend` |
+| Build Command | `pip install -r requirements-lock.txt` |
+| Start Command | `uvicorn app.main:app --host 0.0.0.0 --port $PORT` |
+
+Configure the following environment variables in the Render dashboard:
+
+- `LLM_PROVIDER`
+- `LLM_MODEL`
+- `GOOGLE_API_KEY`
+- `OPENAI_API_KEY` (if using the OpenAI provider)
+- `TAVILY_API_KEY`
+- `FRONTEND_ORIGINS`
+
+The production `FRONTEND_ORIGINS` value should contain the deployed frontend's origin.
+
+### Frontend Deployment — Render Static Site
+
+The React application is deployed separately as a Render Static Site.
+
+| Setting | Value |
+|---|---|
+| Root Directory | `frontend` |
+| Build Command | `npm ci && npm run build` |
+| Publish Directory | `dist` |
+
+Configure the following environment variables in the Render dashboard:
+
+```env
+VITE_API_URL=https://YOUR-BACKEND.onrender.com/link-analysis
+VITE_USE_MOCK_DATA=false
+```
+
+Replace the placeholder with the actual deployed backend URL.
+
+The frontend and backend can then be built, deployed, and updated independently.
+
+### CORS Configuration
+
+FastAPI uses CORS middleware to restrict browser-based requests to configured frontend origins.
+
+For local development:
+
+```env
+FRONTEND_ORIGINS=http://localhost:5173
+```
+
+For production:
+
+```env
+FRONTEND_ORIGINS=https://YOUR-FRONTEND.onrender.com
+```
+
+Multiple origins can be configured as a comma-separated list.
+
+CORS is a browser security mechanism and should not be treated as authentication or API access control.
+
+### Deployment Considerations
+
+- Backend API keys are configured through Render environment variables, not committed files.
+- The frontend contains only public configuration values, such as the API URL.
+- The frontend and backend use separate Render services.
+- Changes to the frontend do not require rebuilding the backend unless backend changes are also made.
+- Render free web services may spin down after inactivity, which can increase the response time of the first subsequent API request.
 
 ## Project Structure
 
 ```text
 ai_link_analysis/
 │
-├── app/
-│   ├── services/
+├── backend/
+│   ├── app/
+│   │   ├── services/
+│   │   │   ├── __init__.py
+│   │   │   ├── analysis_service.py
+│   │   │   ├── llm_service.py
+│   │   │   ├── tavily_service.py
+│   │   │   └── website_extractor.py
+│   │   │
+│   │   ├── utils/
+│   │   │   ├── __init__.py
+│   │   │   └── validators.py
+│   │   │
 │   │   ├── __init__.py
-│   │   ├── analysis_service.py
-│   │   ├── llm_service.py
-│   │   ├── tavily_service.py
-│   │   └── website_extractor.py
+│   │   ├── config.py
+│   │   ├── exceptions.py
+│   │   ├── main.py
+│   │   └── schemas.py
 │   │
-│   ├── utils/
-│   │   ├── __init__.py
-│   │   └── validators.py
+│   ├── tests/
+│   │   ├── test_analysis_service.py
+│   │   ├── test_link_analysis.py
+│   │   ├── test_llm_service.py
+│   │   ├── test_schemas.py
+│   │   ├── test_tavily_service.py
+│   │   ├── test_validators.py
+│   │   └── test_website_extractor.py
 │   │
-│   ├── __init__.py
-│   ├── config.py
-│   ├── exceptions.py
-│   ├── main.py
-│   └── schemas.py
+│   ├── .env.example
+│   ├── requirements.txt
+│   └── requirements-lock.txt
 │
-├── tests/
-│   ├── test_analysis_service.py
-│   ├── test_link_analysis.py
-│   ├── test_llm_service.py
-│   ├── test_schemas.py
-│   ├── test_tavily_service.py
-│   ├── test_validators.py
-│   └── test_website_extractor.py
+├── frontend/
+│   ├── public/
+│   ├── src/
+│   │   ├── components/
+│   │   ├── App.tsx
+│   │   ├── main.tsx
+│   │   └── index.css
+│   │
+│   ├── .env.local
+│   ├── package.json
+│   ├── package-lock.json
+│   ├── index.html
+│   └── vite.config.ts
 │
-├── .env.example
 ├── .gitignore
-├── pytest.ini
-├── README.md
-├── requirements.txt
-└── requirements-lock.txt
+└── README.md
 ```
+
+Generated and local-only directories such as `.venv/`, `node_modules/`, and `dist/` are excluded from version control.
 
 ## Security and Error Handling
 
@@ -414,17 +696,17 @@ The application includes safeguards when processing external URLs:
 
 ## Testing
 
-The project uses Pytest for automated testing.
+The backend uses Pytest for automated testing.
 
-Run the complete test suite:
+Run the complete test suite from the `backend/` directory:
 
-```bash
+```powershell
 python -m pytest -v
 ```
 
 Check installed dependency compatibility:
 
-```bash
+```powershell
 uv pip check
 ```
 
@@ -446,6 +728,12 @@ The test suite covers:
 - Competitor source URL and supporting evidence validation.
 - Rejection of unsupported competitor citations.
 
+The frontend can be built using:
+
+```powershell
+cd frontend
+npm run build
+```
 
 ## Current Limitations
 
@@ -459,6 +747,7 @@ The test suite covers:
 - Search volumes and social media ranking data are not retrieved.
 - DNS validation and subsequent connection resolution are separate operations, so URL validation should not be treated as a complete substitute for network-level outbound restrictions.
 - A controlled multi-provider LLM benchmark has not been conducted.
+- The application does not currently include user authentication, persistent server-side analysis history, or a database.
 
 ## Future Improvements
 
@@ -467,4 +756,6 @@ The test suite covers:
 - Improve website extraction for JavaScript-heavy websites.
 - Conduct controlled LLM comparisons for accuracy, latency, and cost.
 - Add caching for repeated website analyses.
-- Deploy the API with production-grade configuration and monitoring.
+- Introduce persistent analysis history and user accounts if required.
+- Improve monitoring, logging, and production observability.
+- Expand frontend error handling and reporting for website extraction and upstream service failures.

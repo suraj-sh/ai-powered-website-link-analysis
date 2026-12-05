@@ -1,20 +1,68 @@
-# Virtual environment
+# ==========================================
+# Python / Backend
+# ==========================================
+
+# Virtual environments
 .venv/
 venv/
-
-# Environment variables
-.env
 
 # Python cache
 __pycache__/
 *.py[cod]
+*.pyo
 
-# Testing
+# Testing and type checking
 .pytest_cache/
+.mypy_cache/
+.ruff_cache/
 
-# IDE
-.vscode/
+# ==========================================
+# Node.js / Frontend
+# ==========================================
 
-# OS
+# Dependencies
+node_modules/
+
+# Build output
+dist/
+dist-ssr/
+
+# Local files
+*.local
+
+# Logs
+logs/
+*.log
+npm-debug.log*
+yarn-debug.log*
+pnpm-debug.log*
+lerna-debug.log*
+
+# ==========================================
+# Environment variables and secrets
+# ==========================================
+
+.env
+.env.*
+!.env.example
+
+# ==========================================
+# IDE / Editor
+# ==========================================
+
+.vscode/*
+!.vscode/extensions.json
+
+.idea/
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+*.sw?
+
+# ==========================================
+# Operating System
+# ==========================================
+
 .DS_Store
 Thumbs.db

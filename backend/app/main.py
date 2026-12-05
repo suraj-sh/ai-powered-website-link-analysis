@@ -1,7 +1,6 @@
+import os
 import logging
-
 from fastapi import FastAPI, HTTPException
-
 from app.exceptions import (
     ApplicationError,
     WebsiteInputError,
@@ -10,10 +9,11 @@ from app.exceptions import (
     WebsiteTimeoutError,
     LLMConfigurationError,
     LLMProviderError,
-    LLMOutputError,
+    LLMOutputError
 )
 from app.schemas import LinkAnalysisRequest, AnalysisResponse
 from app.services.analysis_service import run_link_analysis
+from fastapi.middleware.cors import CORSMiddleware
 
 
 logger = logging.getLogger(__name__)
@@ -31,6 +31,23 @@ app = FastAPI(
         "and audience profiles."
     ),
     version="1.0.0",
+)
+
+frontend_origins = os.getenv(
+    "FRONTEND_ORIGINS",
+    "http://localhost:5173",
+).split(",")
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=[
+        origin.strip()
+        for origin in frontend_origins
+        if origin.strip()
+    ],
+    allow_credentials=False,
+    allow_methods=["POST"],
+    allow_headers=["Content-Type"],
 )
 
 
