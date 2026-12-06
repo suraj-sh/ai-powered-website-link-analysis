@@ -8,12 +8,13 @@ Users can submit a website URL through the web interface and explore the generat
 
 ## Live Demo
 
-The backend API is deployed and publicly accessible.
+SiteIntel is deployed on Vercel, with the frontend and backend hosted as independent applications.
 
-- **[Interactive API Documentation (Swagger UI)](https://ai-powered-website-link-analysis-wg69.onrender.com/docs)**
-- **[API Base URL](https://ai-powered-website-link-analysis-wg69.onrender.com)**
+- **[Live Web Application](https://siteintel-lake.vercel.app)**
+- **[Backend API](https://siteintel-api.vercel.app)**
+- **[Interactive API Documentation (Swagger UI)](https://siteintel-api.vercel.app/docs)**
 
-The web interface is being prepared for deployment. Until then, it can be run locally using the setup instructions below.
+The frontend communicates with the deployed FastAPI backend through the `/link-analysis` endpoint.
 
 ## Features
 
@@ -30,12 +31,15 @@ The web interface is being prepared for deployment. Until then, it can be run lo
 
 ### Web Interface
 
-- **Website Analysis Dashboard:** Presents generated insights in organized sections.
-- **JSON Viewer:** Allows developers to inspect the raw API response.
+- **Interactive Landing Page:** Introduces SiteIntel and its website analysis capabilities.
+- **Website Analysis Dashboard:** Presents generated insights in organized sections, including competitor research, SEO recommendations, services, search queries, and audience insights.
+- **Dashboard and JSON Views:** Switch between the visual dashboard and the raw API response.
+- **JSON Viewer:** Displays structured API output with syntax highlighting.
+- **Copy and Download:** Copy or download the raw JSON analysis.
 - **Theme Switching:** Supports light and dark themes.
-- **Persistent Results:** Preserves the most recent analysis across page reloads using browser local storage.
+- **Session-Based State:** Preserves the current analysis and theme preference during the browser session using session storage.
 - **URL Validation:** Performs frontend validation and displays actionable error messages.
-- **Responsive Interface:** Adapts the dashboard to different screen sizes.
+- **Responsive Interface:** Adapts the application layout to different screen sizes.
 
 ### Backend and Infrastructure
 
@@ -78,8 +82,7 @@ The web interface is being prepared for deployment. Until then, it can be run lo
 
 | Platform | Purpose |
 |---|---|
-| Render Web Services | FastAPI backend hosting |
-| Render Static Sites | React frontend hosting |
+| Vercel | Frontend and backend hosting |
 | GitHub | Source control and repository hosting |
 
 ## Architecture
@@ -342,7 +345,7 @@ When running locally, access Swagger UI at:
 
 The deployed API documentation is available at:
 
-[https://ai-powered-website-link-analysis-wg69.onrender.com/docs](https://ai-powered-website-link-analysis-wg69.onrender.com/docs)
+[https://siteintel-api.vercel.app/docs](https://siteintel-api.vercel.app/docs)
 
 ## Installation and Setup
 
@@ -350,16 +353,16 @@ The frontend and backend are maintained as separate applications within the same
 
 ### Prerequisites
 
-- Python 3.11 or later
 - Node.js and npm
+- Python 3.11 or later (required for live analysis)
 - [uv](https://docs.astral.sh/uv/) (recommended for Python dependency management)
-- Google Gemini API key
+- Google Gemini API key (required for live analysis)
 - Tavily API key (optional, required for external competitor research)
 
 ### 1. Clone the Repository
 
 ```bash
-git clone https://github.com/suraj-sh/ai-powered-website-link-analysis.git
+git clone https://github.com/suraj-sh/ai-powered-website-link-analysis.git ai_link_analysis
 cd ai_link_analysis
 ```
 
@@ -405,18 +408,12 @@ python -m pip install -r requirements-lock.txt
 
 ### 3. Configure Backend Environment Variables
 
-Create a `.env` file inside the `backend/` directory.
+Create the backend environment file using the provided template.
 
-```env
-LLM_PROVIDER=gemini
-LLM_MODEL=gemini-3.1-flash-lite
+From the `backend/` directory, run:
 
-GOOGLE_API_KEY=your-google-api-key
-OPENAI_API_KEY=
-
-TAVILY_API_KEY=your-tavily-api-key
-
-FRONTEND_ORIGINS=http://localhost:5173
+```powershell
+Copy-Item .env.example .env
 ```
 
 The application supports the following provider configuration values:
@@ -468,25 +465,48 @@ npm install
 
 ### 6. Configure Frontend Environment Variables
 
-Create `frontend/.env.local`:
+The frontend supports two modes: **Mock Mode** for exploring the dashboard without a backend, and **Live Mode** for performing actual website analysis.
+
+#### Mock Mode — Explore the UI Without an LLM
+
+Create or update `frontend/.env.local`:
+
+```env
+VITE_USE_MOCK_DATA=true
+```
+
+In mock mode, the frontend loads the included sample response from `src/mocks/unacademy-response.json` instead of making an API request.
+
+This allows you to explore the dashboard and its visualisations without running the backend, configuring API keys, or consuming LLM credits.
+
+#### Live Mode — Perform Actual Website Analysis
+
+For local development with the backend running:
 
 ```env
 VITE_API_URL=http://localhost:8000/link-analysis
 VITE_USE_MOCK_DATA=false
 ```
 
-The frontend uses Vite environment variables to determine which backend API to communicate with.
+In live mode, the frontend sends requests to the FastAPI backend for actual website analysis.
 
-- Local development uses `.env.local`.
-- Production builds use production-mode environment variables configured through the deployment platform.
+#### Environment Configuration
 
-The API URL is accessed in the application through:
+- `frontend/.env.local` — Local development configuration.
+- `frontend/.env.production` — Local production-build configuration, if needed.
+- `frontend/.env.example` — Example configuration committed to the repository.
+- Vercel deployments use environment variables configured in the Vercel project settings.
 
-```typescript
-const API_URL = import.meta.env.VITE_API_URL
+For the deployed frontend, configure:
+
+```env
+VITE_API_URL=https://siteintel-api.vercel.app/link-analysis
+VITE_USE_MOCK_DATA=false
 ```
 
-Vite variables prefixed with `VITE_` are exposed to browser-side code. Never store private API keys or secrets in frontend environment variables.
+Restart the Vite development server after changing environment variables.
+
+**Note:** Vite variables prefixed with `VITE_` are exposed to browser-side code. Never store private API keys or secrets in frontend environment variables.
 
 ### 7. Run the Frontend
 
@@ -500,7 +520,7 @@ The frontend will normally be available at:
 
 `http://localhost:5173`
 
-Make sure the FastAPI backend is running before submitting a live analysis request.
+For live analysis, make sure the FastAPI backend is running before submitting a website URL. Mock Mode does not require the backend.
 
 ### 8. Build the Frontend for Production
 
@@ -516,7 +536,7 @@ Vite generates the production files inside:
 frontend/dist/
 ```
 
-The `dist/` directory contains the static files that can be served by a hosting platform such as Render Static Sites.
+The `dist/` directory contains the optimized static files generated by Vite. Vercel serves these files as the deployed frontend application.
 
 To preview the production build locally:
 
@@ -530,30 +550,37 @@ SiteIntel uses separate environment configuration for local development and prod
 
 | Configuration | Local Development | Production |
 |---|---|---|
-| Frontend API URL | `http://localhost:8000/link-analysis` | Deployed backend API URL |
-| Frontend origin | `http://localhost:5173` | Deployed frontend URL |
-| Backend API keys | `backend/.env` | Render environment variables |
-| Frontend configuration | `frontend/.env.local` | Render Static Site environment variables |
+| Frontend API URL | `http://localhost:8000/link-analysis` | `https://siteintel-api.vercel.app/link-analysis` |
+| Frontend origin | `http://localhost:5173` | `https://siteintel-lake.vercel.app` |
+| Backend API keys | `backend/.env` | Vercel environment variables |
+| Frontend configuration | `frontend/.env.local` | Vercel environment variables |
 
-The backend uses `FRONTEND_ORIGINS` to configure CORS.
+The backend uses `FRONTEND_ORIGINS` to configure CORS, allowing requests from the specified frontend origins.
 
-The frontend uses `VITE_API_URL` to select the API endpoint. No source-code changes are required when moving between local development and production.
+The frontend uses `VITE_API_URL` to select the backend API endpoint. Local and production configurations are managed separately through their respective environment variables.
+
+Production environment variables are configured through the Vercel project settings.
 
 ## Deployment
 
-The application is designed to deploy the frontend and backend independently on Render while keeping both in the same GitHub repository.
+SiteIntel uses Vercel to deploy the frontend and backend independently from a single GitHub repository.
 
-### Backend Deployment — Render Web Service
+### Backend Deployment — Vercel
 
-The FastAPI backend is deployed as a Render Web Service.
+The FastAPI backend is deployed as a Vercel project.
 
 | Setting | Value |
 |---|---|
-| Root Directory | `backend` |
-| Build Command | `pip install -r requirements-lock.txt` |
-| Start Command | `uvicorn app.main:app --host 0.0.0.0 --port $PORT` |
+| Project Root Directory | `backend` |
+| Framework Preset | Other |
+| Build Command | Default / automatic |
+| Output Directory | Default / automatic |
 
-Configure the following environment variables in the Render dashboard:
+The backend is deployed at:
+
+`https://siteintel-api.vercel.app`
+
+Configure the following environment variables in the Vercel project settings:
 
 - `LLM_PROVIDER`
 - `LLM_MODEL`
@@ -562,28 +589,35 @@ Configure the following environment variables in the Render dashboard:
 - `TAVILY_API_KEY`
 - `FRONTEND_ORIGINS`
 
-The production `FRONTEND_ORIGINS` value should contain the deployed frontend's origin.
+Set the production `FRONTEND_ORIGINS` value to:
 
-### Frontend Deployment — Render Static Site
+```env
+FRONTEND_ORIGINS=https://siteintel-lake.vercel.app
+```
 
-The React application is deployed separately as a Render Static Site.
+### Frontend Deployment — Vercel
+
+The React application is deployed as a separate Vercel project.
 
 | Setting | Value |
 |---|---|
-| Root Directory | `frontend` |
-| Build Command | `npm ci && npm run build` |
-| Publish Directory | `dist` |
+| Project Root Directory | `frontend` |
+| Framework Preset | Vite |
+| Build Command | `npm run build` |
+| Output Directory | `dist` |
 
-Configure the following environment variables in the Render dashboard:
+The frontend is deployed at:
+
+`https://siteintel-lake.vercel.app`
+
+Configure the following environment variables in the Vercel project settings:
 
 ```env
-VITE_API_URL=https://YOUR-BACKEND.onrender.com/link-analysis
+VITE_API_URL=https://siteintel-api.vercel.app/link-analysis
 VITE_USE_MOCK_DATA=false
 ```
 
-Replace the placeholder with the actual deployed backend URL.
-
-The frontend and backend can then be built, deployed, and updated independently.
+The frontend and backend can be built, deployed, and updated independently.
 
 ### CORS Configuration
 
@@ -598,7 +632,7 @@ FRONTEND_ORIGINS=http://localhost:5173
 For production:
 
 ```env
-FRONTEND_ORIGINS=https://YOUR-FRONTEND.onrender.com
+FRONTEND_ORIGINS=https://siteintel-lake.vercel.app
 ```
 
 Multiple origins can be configured as a comma-separated list.
@@ -607,11 +641,12 @@ CORS is a browser security mechanism and should not be treated as authentication
 
 ### Deployment Considerations
 
-- Backend API keys are configured through Render environment variables, not committed files.
+- Backend API keys are configured through Vercel environment variables, not committed files.
 - The frontend contains only public configuration values, such as the API URL.
-- The frontend and backend use separate Render services.
+- The frontend and backend use separate Vercel projects.
 - Changes to the frontend do not require rebuilding the backend unless backend changes are also made.
-- Render free web services may spin down after inactivity, which can increase the response time of the first subsequent API request.
+- Pushing changes to the connected GitHub repository triggers deployments through Vercel's Git integration.
+- Changes to environment variables require a new deployment to take effect.
 
 ## Project Structure
 
@@ -650,15 +685,31 @@ ai_link_analysis/
 │   ├── requirements.txt
 │   └── requirements-lock.txt
 │
+│
 ├── frontend/
 │   ├── public/
+│   │   └── favicon.svg
+│   │
 │   ├── src/
 │   │   ├── components/
+│   │   │   └── dashboard/
+│   │   │       ├── AnalysisDashboard.tsx
+│   │   │       ├── AudienceSection.tsx
+│   │   │       ├── JsonViewer.tsx
+│   │   │       ├── SearchQuerySection.tsx
+│   │   │       ├── SEOSection.tsx
+│   │   │       └── ServicesSection.tsx
+│   │   │
+│   │   ├── mocks/
+│   │   │   └── unacademy-response.json
+│   │   │
+│   │   ├── App.css
 │   │   ├── App.tsx
+│   │   ├── index.css
 │   │   ├── main.tsx
-│   │   └── index.css
+│   │   └── types.tsx
 │   │
-│   ├── .env.local
+│   ├── .env.example
 │   ├── package.json
 │   ├── package-lock.json
 │   ├── index.html
@@ -668,7 +719,20 @@ ai_link_analysis/
 └── README.md
 ```
 
-Generated and local-only directories such as `.venv/`, `node_modules/`, and `dist/` are excluded from version control.
+**Environment configuration:** The repository includes `.env.example` files in both the `backend/` and `frontend/` directories as configuration templates.
+
+Before running the application locally, create the corresponding `.env` files:
+
+```powershell
+Copy-Item backend/.env.example backend/.env
+Copy-Item frontend/.env.example frontend/.env.local
+```
+
+Configure the required environment variables in these files. For the backend, add your API keys where required.
+
+The `.env`, `.env.local`, and `.env.production` files are excluded from version control to prevent environment-specific configuration and secrets from being committed.
+
+Generated and local-only directories such as `.venv/`, `node_modules/`, and `dist/` are also excluded from version control.
 
 ## Security and Error Handling
 

@@ -98,7 +98,7 @@ function validateWebsiteUrl(input: string): {
 function App() {
   const [url, setUrl] = useState(() => {
     try {
-      const savedResult = localStorage.getItem(STORAGE_KEY)
+      const savedResult = sessionStorage.getItem(STORAGE_KEY)
 
       if (savedResult) {
         const parsed = JSON.parse(savedResult) as AnalysisResponse
@@ -115,16 +115,16 @@ function App() {
 
   const [result, setResult] = useState<AnalysisResponse | null>(() => {
     try {
-      const savedResult = localStorage.getItem(STORAGE_KEY)
+      const savedResult = sessionStorage.getItem(STORAGE_KEY)
       return savedResult ? JSON.parse(savedResult) as AnalysisResponse : null
     } catch {
-      localStorage.removeItem(STORAGE_KEY)
+      sessionStorage.removeItem(STORAGE_KEY)
       return null
     }
   })
 
   const [darkMode, setDarkMode] = useState(() => {
-    return localStorage.getItem('theme') === 'dark'
+    return sessionStorage.getItem('theme') === 'dark'
   })
 
   const resultsRef = useRef<HTMLDivElement>(null)
@@ -141,14 +141,14 @@ function App() {
 
   // Save the latest successful analysis.
   const saveResult = (data: AnalysisResponse) => {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(data))
+    sessionStorage.setItem(STORAGE_KEY, JSON.stringify(data))
     setResult(data)
   }
 
   // Remove the current analysis and its saved copy.
   const handleClearResults = () => {
     setResult(null)
-    localStorage.removeItem(STORAGE_KEY)
+    sessionStorage.removeItem(STORAGE_KEY)
     setError('')
     setUrl('')
 
@@ -170,7 +170,7 @@ function App() {
 
     setError('')
     setResult(null)
-    localStorage.removeItem(STORAGE_KEY)
+    sessionStorage.removeItem(STORAGE_KEY)
     setLoading(true)
 
     try {
@@ -218,13 +218,17 @@ function App() {
     >
       {/* Navigation */}
       <nav className="mx-auto flex w-full max-w-7xl items-center justify-between px-6 py-3">
-        <div className="flex shrink-0 items-center gap-2">
-          <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-indigo-600 text-white">
-            <Sparkles size={19} />
+        <div className="flex shrink-0 items-center gap-1">
+          <div className="flex h-10 w-10 items-center justify-center overflow-hidden rounded-xl">
+            <img
+              src="/favicon.svg"
+              alt="SiteIntel logo"
+              className="h-full w-full object-contain"
+            />
           </div>
 
           <span
-            className={`text-lg font-bold tracking-tight ${darkMode ? 'text-slate-100' : 'text-slate-900'
+            className={`text-xl font-bold tracking-tight ${darkMode ? 'text-slate-100' : 'text-slate-900'
               }`}
           >
             Site<span className="text-indigo-600">Intel</span>
@@ -245,7 +249,7 @@ function App() {
             onClick={() => {
               setDarkMode((prev) => {
                 const next = !prev
-                localStorage.setItem('theme', next ? 'dark' : 'light')
+                sessionStorage.setItem('theme', next ? 'dark' : 'light')
                 return next
               })
             }}
@@ -351,7 +355,9 @@ function App() {
           className={`mt-3 text-xs ${darkMode ? 'text-slate-500' : 'text-slate-400'
             }`}
         >
-          No account required. Enter a publicly accessible website.
+          {import.meta.env.VITE_USE_MOCK_DATA === 'true'
+            ? 'Demo mode: Displays the included Unacademy sample analysis. No live analysis is performed.'
+            : 'No account required. Enter a publicly accessible website.'}
         </p>
 
         {error && (
