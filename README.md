@@ -39,6 +39,8 @@ The frontend communicates with the deployed FastAPI backend through the `/link-a
 - **Theme Switching:** Supports light and dark themes.
 - **Session-Based State:** Preserves the current analysis and theme preference during the browser session using session storage.
 - **URL Validation:** Performs frontend validation and displays actionable error messages.
+- **Real-Time Analysis Progress:** Displays live progress updates for each backend analysis stage using Server-Sent Events (SSE).
+- **Analysis Status Handling:** Displays successful, partial, and failed analysis states, including interrupted connections and actionable error messages.
 - **Responsive Interface:** Adapts the application layout to different screen sizes.
 
 ### Backend and Infrastructure
@@ -47,6 +49,7 @@ The frontend communicates with the deployed FastAPI backend through the `/link-a
 - **External Research:** Uses Tavily for competitor discovery and supporting research.
 - **Error Handling and Security:** Includes URL validation, SSRF protections, request timeouts, and controlled error responses.
 - **Independent Applications:** Separates the frontend and backend so they can be developed and deployed independently.
+- **Real-Time Progress Streaming:** Uses Server-Sent Events (SSE) to stream analysis progress, final results, and errors to the frontend.
 
 ## Technology Stack
 
@@ -102,6 +105,7 @@ The frontend handles user interaction and presentation, while the backend is res
                    |
                    | HTTP POST
                    | /link-analysis
+                   | SSE Response Stream
                    v
              FastAPI API
               (Backend)
@@ -130,19 +134,22 @@ The frontend handles user interaction and presentation, while the backend is res
 ### Processing Workflow
 
 1. **User Input:** The user submits a website URL through the React interface.
-2. **API Request:** The frontend sends the URL to `POST /link-analysis`.
+2. **API Request:** The frontend sends the URL to `POST /link-analysis` and requests an SSE response stream.
 3. **URL Validation:** The backend validates the URL and checks whether it points to a publicly accessible destination.
 4. **Website Extraction:** HTTPX retrieves website HTML and BeautifulSoup extracts the title, meta description, headings, and relevant text content.
 5. **Competitor Research:** Brand-related search queries are generated and Tavily retrieves relevant external search results.
-6. **LLM Analysis:** The extracted website information and retrieved research results are sent to the configured LLM provider through LangChain.
-7. **Structured Output:** Pydantic schemas validate the generated analysis.
-8. **Evidence Validation:** Explicitly identified services are checked against extracted website content, while competitor citations are checked against retrieved Tavily source URLs and supporting content.
-9. **API Response:** The backend returns the validated analysis as structured JSON.
-10. **Frontend Rendering:** React displays the analysis through the dashboard or JSON viewer.
+6. **Focused Competitor Evidence:** The backend performs additional research to gather supporting evidence for potential competitors.
+7. **LLM Analysis:** The extracted website information and retrieved research results are sent to the configured LLM provider through LangChain.
+8. **Structured Output:** Pydantic schemas validate the generated analysis.
+9. **Evidence Validation:** Explicitly identified services are checked against extracted website content, while competitor citations are checked against retrieved research sources.
+10. **API Response:** The backend streams progress updates throughout processing and sends the final validated analysis or an error event.
+11. **Frontend Rendering:** React updates the progress tracker and displays the completed analysis through the dashboard or JSON viewer.
 
 ## Tavily Integration and Competitor Research
 
 The application uses Tavily to perform external web research and identify potential competitors based on the analyzed website's brand and business context.
+
+If website extraction fails, the application attempts an alternative analysis workflow using external research results. Depending on the availability of research and LLM services, this can produce a full analysis or a research-only response.
 
 ### Research Workflow
 
@@ -291,7 +298,14 @@ No controlled comparison between Gemini and OpenAI has been conducted. Therefore
 
 ### POST `/link-analysis`
 
-Analyzes a publicly accessible business website.
+Analyzes a publicly accessible business website and streams real-time processing updates using Server-Sent Events (SSE).
+
+**Request Headers**
+
+```http
+Content-Type: application/json
+Accept: text/event-stream
+```
 
 **Request Body**
 
@@ -301,41 +315,64 @@ Analyzes a publicly accessible business website.
 }
 ```
 
-**Response Structure**
+**SSE Event Types**
 
-The API returns:
+The endpoint streams the following event types:
 
-- `success` — Indicates whether the analysis was successful.
-- `website` — The analyzed website URL.
-- `brand` — Brand name, category, and summary.
-- `analysis.competitor_analysis` — Competitor suggestions and competitive insights.
-- `analysis.target_search_queries` — Exactly five platform-specific search queries.
-- `analysis.seo_improvements` — Keyword and SEO recommendations.
-- `analysis.top_services` — Up to five identified services.
-- `analysis.target_audience` — Primary and secondary audience profiles.
+| Event | Description |
+|---|---|
+| `progress` | Reports the current analysis stage, its status, and a descriptive message. |
+| `result` | Returns the final validated analysis result. |
+| `error` | Reports an error encountered during analysis. |
 
-**Example Response Structure**
+**Progress Event Structure**
 
 ```json
 {
-  "success": true,
-  "website": "https://example.com",
-  "brand": {
-    "name": "Example Business",
-    "category": "Business Category",
-    "summary": "Brief business overview."
-  },
-  "analysis": {
-    "competitor_analysis": {},
-    "target_search_queries": [],
-    "seo_improvements": {},
-    "top_services": [],
-    "target_audience": {}
-  }
+  "stage": "website_extraction",
+  "status": "started",
+  "message": "Extracting website content."
 }
 ```
 
-The response above is an abbreviated structural illustration. Actual responses contain the complete validated fields.
+Supported stages:
+
+- `website_extraction`
+- `external_research`
+- `competitor_evidence`
+- `ai_analysis`
+- `validation`
+
+Supported progress statuses:
+
+- `started`
+- `completed`
+- `failed`
+- `fallback`
+
+**Result Event**
+
+The `result` event contains either:
+
+- `AnalysisResponse` — Full website intelligence generated successfully.
+- `ResearchOnlyResponse` — External research results available when full website analysis cannot be completed.
+
+**Error Event Structure**
+
+```json
+{
+  "status_code": 500,
+  "message": "Website analysis failed."
+}
+```
+
+**Response Handling**
+
+The frontend reads the SSE stream and updates the progress tracker as events arrive. Once a `result` event is received, the returned analysis is displayed in the dashboard or JSON viewer.
+
+Errors occurring during analysis are communicated through SSE error events. HTTP errors returned before streaming begins are handled as regular HTTP responses.
+
+If the connection is interrupted before a result is received, the frontend displays an appropriate error state. The analysis cannot currently be resumed, and the user must submit a new request.
 
 ### Interactive API Documentation
 
@@ -469,7 +506,7 @@ The frontend supports two modes: **Mock Mode** for exploring the dashboard witho
 
 #### Mock Mode — Explore the UI Without an LLM
 
-Create or update `frontend/.env.local`:
+Create or update `frontend/.env`:
 
 ```env
 VITE_USE_MOCK_DATA=true
@@ -492,8 +529,7 @@ In live mode, the frontend sends requests to the FastAPI backend for actual webs
 
 #### Environment Configuration
 
-- `frontend/.env.local` — Local development configuration.
-- `frontend/.env.production` — Local production-build configuration, if needed.
+- `frontend/.env` — Local development configuration.
 - `frontend/.env.example` — Example configuration committed to the repository.
 - Vercel deployments use environment variables configured in the Vercel project settings.
 
@@ -553,7 +589,7 @@ SiteIntel uses separate environment configuration for local development and prod
 | Frontend API URL | `http://localhost:8000/link-analysis` | `https://siteintel-api.vercel.app/link-analysis` |
 | Frontend origin | `http://localhost:5173` | `https://siteintel-lake.vercel.app` |
 | Backend API keys | `backend/.env` | Vercel environment variables |
-| Frontend configuration | `frontend/.env.local` | Vercel environment variables |
+| Frontend configuration | `frontend/.env` | Vercel environment variables |
 
 The backend uses `FRONTEND_ORIGINS` to configure CORS, allowing requests from the specified frontend origins.
 
@@ -725,12 +761,12 @@ Before running the application locally, create the corresponding `.env` files:
 
 ```powershell
 Copy-Item backend/.env.example backend/.env
-Copy-Item frontend/.env.example frontend/.env.local
+Copy-Item frontend/.env.example frontend/.env
 ```
 
 Configure the required environment variables in these files. For the backend, add your API keys where required.
 
-The `.env`, `.env.local`, and `.env.production` files are excluded from version control to prevent environment-specific configuration and secrets from being committed.
+The `.env` file is excluded from version control to prevent environment-specific configuration and secrets from being committed.
 
 Generated and local-only directories such as `.venv/`, `node_modules/`, and `dist/` are also excluded from version control.
 
@@ -812,6 +848,7 @@ npm run build
 - DNS validation and subsequent connection resolution are separate operations, so URL validation should not be treated as a complete substitute for network-level outbound restrictions.
 - A controlled multi-provider LLM benchmark has not been conducted.
 - The application does not currently include user authentication, persistent server-side analysis history, or a database.
+- Analysis progress is streamed through SSE, but interrupted analyses are not persisted or resumable. Users must submit a new request to restart an analysis.
 
 ## Future Improvements
 

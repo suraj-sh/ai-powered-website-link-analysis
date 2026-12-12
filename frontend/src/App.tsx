@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 import { useState, useRef, useEffect } from 'react'
-import type { AnalysisResponse } from './types'
+import type { AnalysisResponse, AnalysisResult } from './types'
 import AnalysisDashboard from './components/dashboard/AnalysisDashboard'
 import {
   ArrowRight,
@@ -16,6 +16,25 @@ import {
   Sun
 } from 'lucide-react'
 import mockResponse from './mocks/unacademy-response.json'
+
+type AnalysisStage =
+  | 'website_extraction'
+  | 'external_research'
+  | 'competitor_evidence'
+  | 'ai_analysis'
+  | 'validation'
+
+type ProgressStatus =
+  | 'started'
+  | 'completed'
+  | 'failed'
+  | 'fallback'
+
+interface ProgressEvent {
+  stage: AnalysisStage
+  status: ProgressStatus
+  message: string
+}
 
 const API_URL = import.meta.env.VITE_API_URL
 const STORAGE_KEY = 'siteintel_analysis'
@@ -101,7 +120,7 @@ function App() {
       const savedResult = sessionStorage.getItem(STORAGE_KEY)
 
       if (savedResult) {
-        const parsed = JSON.parse(savedResult) as AnalysisResponse
+        const parsed = JSON.parse(savedResult) as AnalysisResult
         return parsed.website ?? ''
       }
 
@@ -112,11 +131,42 @@ function App() {
   })
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
+  const [progress, setProgress] = useState<ProgressEvent[]>([])
 
-  const [result, setResult] = useState<AnalysisResponse | null>(() => {
+  type AnalysisOutcome = 'success' | 'partial' | 'failed'
+
+  const [analysisOutcome, setAnalysisOutcome] =
+    useState<AnalysisOutcome | null>(null)
+
+  const totalStages = 5
+
+  const isFallbackPipeline = progress.some(
+    (item) =>
+      item.stage === 'website_extraction' &&
+      item.status === 'fallback'
+  )
+
+  const skippedStages = isFallbackPipeline ? 1 : 0
+
+  const resolvedStages = progress.filter(
+    (item) =>
+      item.status === 'completed' ||
+      item.status === 'fallback'
+  ).length + skippedStages
+
+  const progressPercentage = Math.round(
+    (resolvedStages / totalStages) * 100
+  )
+
+  const displayProgressPercentage =
+    analysisOutcome === 'success' || analysisOutcome === 'partial'
+      ? 100
+      : progressPercentage
+
+  const [result, setResult] = useState<AnalysisResult | null>(() => {
     try {
       const savedResult = sessionStorage.getItem(STORAGE_KEY)
-      return savedResult ? JSON.parse(savedResult) as AnalysisResponse : null
+      return savedResult ? JSON.parse(savedResult) as AnalysisResult : null
     } catch {
       sessionStorage.removeItem(STORAGE_KEY)
       return null
@@ -140,7 +190,7 @@ function App() {
   }, [result])
 
   // Save the latest successful analysis.
-  const saveResult = (data: AnalysisResponse) => {
+  const saveResult = (data: AnalysisResult) => {
     sessionStorage.setItem(STORAGE_KEY, JSON.stringify(data))
     setResult(data)
   }
@@ -170,12 +220,14 @@ function App() {
 
     setError('')
     setResult(null)
+    setProgress([])
     sessionStorage.removeItem(STORAGE_KEY)
     setLoading(true)
+    setAnalysisOutcome(null)
 
     try {
       if (import.meta.env.VITE_USE_MOCK_DATA === 'true') {
-        saveResult(mockResponse as AnalysisResponse)
+        saveResult(mockResponse as AnalysisResult)
         return
       }
 
@@ -183,30 +235,151 @@ function App() {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
+          'Accept': 'text/event-stream',
         },
         body: JSON.stringify({
           url: validatedUrl,
         }),
       })
 
-      const data = await response.json()
-
+      // Handle ordinary HTTP errors before streaming begins.
       if (!response.ok) {
+        let errorMessage = `Request failed (${response.status})`
+
+        try {
+          const errorData = await response.json()
+
+          if (typeof errorData.detail === 'string') {
+            errorMessage = errorData.detail
+          } else if (typeof errorData.message === 'string') {
+            errorMessage = errorData.message
+          }
+        } catch {
+          // Keep the default HTTP error message.
+        }
+
+        throw new Error(errorMessage)
+      }
+
+      if (!response.body) {
         throw new Error(
-          data.detail || data.message || `Request failed (${response.status})`
+          'The server did not provide a readable response stream.'
         )
       }
 
-      saveResult(data as AnalysisResponse)
+      const reader = response.body.getReader()
+      const decoder = new TextDecoder()
+
+      let buffer = ''
+      let receivedResult = false
+
+      const processEvent = (eventBlock: string) => {
+        let eventName = 'message'
+        const dataLines: string[] = []
+
+        for (const line of eventBlock.split(/\r?\n/)) {
+          if (line.startsWith('event:')) {
+            eventName = line.slice(6).trim()
+          } else if (line.startsWith('data:')) {
+            dataLines.push(line.slice(5).trimStart())
+          }
+        }
+
+        if (dataLines.length === 0) return
+
+        const eventData = JSON.parse(dataLines.join('\n'))
+
+        if (eventName === 'progress') {
+          const progressEvent = eventData as ProgressEvent
+
+          setProgress((current) => [
+            ...current.filter(
+              (item) => item.stage !== progressEvent.stage
+            ),
+            progressEvent,
+          ])
+        }
+
+        if (eventName === 'result') {
+          const analysisResult = eventData as AnalysisResult
+
+          saveResult(analysisResult)
+
+          setAnalysisOutcome(
+            'status' in analysisResult &&
+              analysisResult.status === 'research_only'
+              ? 'partial'
+              : 'success'
+          )
+
+          receivedResult = true
+        }
+
+        if (eventName === 'error') {
+          throw new Error(
+            typeof eventData.message === 'string'
+              ? eventData.message
+              : 'Website analysis failed. Please try again.'
+          )
+        }
+      }
+
+      while (true) {
+        const { value, done } = await reader.read()
+
+        if (done) break
+
+        buffer += decoder.decode(value, { stream: true })
+
+        const eventBlocks = buffer.split(/\r?\n\r?\n/)
+
+        buffer = eventBlocks.pop() ?? ''
+
+        for (const eventBlock of eventBlocks) {
+          if (eventBlock.trim()) {
+            processEvent(eventBlock)
+          }
+        }
+      }
+
+      // Flush any remaining decoded data.
+      buffer += decoder.decode()
+
+      if (buffer.trim()) {
+        processEvent(buffer)
+      }
+
+      if (!receivedResult) {
+        throw new Error(
+          'The server connection ended before returning an analysis result.'
+        )
+      }
+
     } catch (err) {
+      setAnalysisOutcome('failed')
+
+      const message =
+        err instanceof Error ? err.message : ''
+
+      const isNetworkError =
+        message === 'Failed to fetch' ||
+        message.includes('NetworkError')
+
       setError(
-        err instanceof Error
-          ? err.message
-          : 'Something went wrong. Please try again.'
+        isNetworkError
+          ? "Unable to connect to the analysis service. Please try again in a moment. If the issue persists, the service may be temporarily unavailable."
+          : message || 'Something went wrong. Please try again.'
       )
     } finally {
       setLoading(false)
     }
+  }
+
+  // Add the type guard here
+  const isFullAnalysis = (
+    data: AnalysisResult
+  ): data is AnalysisResponse => {
+    return 'brand' in data && 'analysis' in data
   }
 
   return (
@@ -372,14 +545,249 @@ function App() {
           </div>
         )}
 
-        {loading && (
-          <p
-            className={`mt-5 text-sm ${darkMode ? 'text-slate-400' : 'text-slate-500'
+        {(loading || analysisOutcome !== null) && (
+          <div
+            className={`mt-6 w-full max-w-2xl rounded-2xl border p-5 text-left ${darkMode
+              ? 'border-slate-700 bg-slate-800'
+              : 'border-slate-200 bg-white'
               }`}
           >
-            Fetching website content and generating intelligence. This may
-            take a little while.
-          </p>
+            <div className="mb-6">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h3 className={`font-semibold ${darkMode ? 'text-slate-100' : 'text-slate-900'
+                  }`}>
+                  {analysisOutcome === 'success'
+                    ? 'Analysis completed'
+                    : analysisOutcome === 'partial'
+                      ? 'Analysis partially completed'
+                      : analysisOutcome === 'failed'
+                        ? 'Analysis failed'
+                        : 'Analysing your website'}
+                </h3>
+
+                <span className={`text-xs font-medium ${darkMode ? 'text-indigo-400' : 'text-indigo-600'
+                  }`}>
+                  {analysisOutcome === 'success'
+                    ? 'All results generated'
+                    : analysisOutcome === 'partial'
+                      ? 'Research results available'
+                      : analysisOutcome === 'failed'
+                        ? 'Analysis stopped'
+                        : `${resolvedStages} of ${totalStages} stages resolved`}
+                </span>
+              </div>
+
+              <p className={`mt-1 text-sm ${darkMode ? 'text-slate-400' : 'text-slate-500'
+                }`}>
+                {analysisOutcome === 'success'
+                  ? 'Website intelligence has been successfully generated.'
+                  : analysisOutcome === 'partial'
+                    ? 'External research was retrieved, but website analysis could not be completed.'
+                    : analysisOutcome === 'failed'
+                      ? 'The analysis could not be completed. See the error message above.'
+                      : 'Gathering information and generating website intelligence.'}
+              </p>
+
+              <div
+                className={`mt-4 h-1.5 w-full overflow-hidden rounded-full ${darkMode ? 'bg-slate-700' : 'bg-slate-100'
+                  }`}
+                role="progressbar"
+                aria-label="Analysis progress"
+                aria-valuemin={0}
+                aria-valuemax={100}
+                aria-valuenow={displayProgressPercentage}
+              >
+                <div
+                  className="h-full rounded-full bg-indigo-600 transition-all duration-500 ease-out"
+                  style={{ width: `${displayProgressPercentage}%` }}
+                />
+              </div>
+            </div>
+
+            <div className="space-y-4">
+              {([
+                {
+                  id: 'website_extraction',
+                  title: 'Website extraction',
+                  description: 'Retrieving website content.',
+                },
+                {
+                  id: 'external_research',
+                  title: 'Competitor research',
+                  description: 'Gathering external business information.',
+                },
+                {
+                  id: 'competitor_evidence',
+                  title: 'Focused competitor evidence',
+                  description: 'Examining supporting competitor evidence.',
+                },
+                {
+                  id: 'ai_analysis',
+                  title: 'AI intelligence generation',
+                  description: 'Generating SEO, services and audience insights.',
+                },
+                {
+                  id: 'validation',
+                  title: 'Validation and enrichment',
+                  description: 'Validating findings and enriching competitor data.',
+                },
+              ] as const).map((stage, index) => {
+                const stageProgress = progress.find(
+                  (item) => item.stage === stage.id
+                )
+
+                const isSkipped =
+                  stage.id === 'competitor_evidence' &&
+                  progress.some(
+                    (item) =>
+                      item.stage === 'website_extraction' &&
+                      item.status === 'fallback'
+                  )
+
+                const isInterrupted =
+                  analysisOutcome === 'failed' &&
+                  stageProgress?.status === 'started'
+
+                const status = isSkipped
+                  ? 'skipped'
+                  : isInterrupted
+                    ? 'interrupted'
+                    : stageProgress?.status ?? 'pending'
+
+                const isCompleted = status === 'completed'
+                const isActive = status === 'started'
+                const isFailed = status === 'failed'
+                const isFallback = status === 'fallback'
+
+                return (
+                  <div
+                    key={stage.id}
+                    className="relative flex items-start gap-3 pb-5 last:pb-0"
+                  >
+                    {index < totalStages - 1 && (
+                      <div
+                        className={`absolute left-[15px] top-8 bottom-0 w-px ${isCompleted || isSkipped || isFallback
+                          ? 'bg-emerald-400'
+                          : darkMode
+                            ? 'bg-slate-700'
+                            : 'bg-slate-200'
+                          }`}
+                      />
+                    )}
+                    <div
+                      className={`relative z-10 flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-sm font-semibold ${isCompleted
+                        ? 'bg-emerald-100 text-emerald-700'
+                        : isActive
+                          ? 'bg-indigo-100 text-indigo-700'
+                          : isFailed
+                            ? 'bg-red-100 text-red-700'
+                            : isFallback
+                              ? 'bg-amber-100 text-amber-700'
+                              : isSkipped
+                                ? 'bg-slate-200 text-slate-500'
+                                : darkMode
+                                  ? 'bg-slate-700 text-slate-400'
+                                  : 'bg-slate-100 text-slate-400'
+                        }`}
+                    >
+                      {isCompleted ? (
+                        <span>✓</span>
+                      ) : isActive ? (
+                        <LoaderCircle size={16} className="animate-spin" />
+                      ) : isFailed ? (
+                        <AlertCircle size={16} />
+                      ) : (
+                        <span>{index + 1}</span>
+                      )}
+                    </div>
+
+                    <div
+                      className={`-my-2 min-w-0 flex-1 rounded-xl px-3 py-2 transition-colors duration-300 ${isActive
+                        ? darkMode
+                          ? 'bg-indigo-950/50 ring-1 ring-indigo-900'
+                          : 'bg-indigo-50 ring-1 ring-indigo-100'
+                        : ''
+                        }`}
+                    >
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <p className={`text-sm font-medium ${darkMode ? 'text-slate-200' : 'text-slate-800'
+                          }`}>
+                          {stage.title}
+                        </p>
+
+                        <span className={`text-xs font-medium ${isCompleted
+                          ? 'text-emerald-600'
+                          : isActive
+                            ? 'text-indigo-600'
+                            : isFailed
+                              ? 'text-red-600'
+                              : isFallback
+                                ? 'text-amber-600'
+                                : darkMode
+                                  ? 'text-slate-500'
+                                  : 'text-slate-400'
+                          }`}>
+                          {isCompleted
+                            ? 'Completed'
+                            : isInterrupted
+                              ? 'Interrupted'
+                              : isActive
+                                ? 'In progress'
+                                : isFailed
+                                  ? 'Failed'
+                                  : isFallback
+                                    ? 'Fallback'
+                                    : isSkipped
+                                      ? 'Skipped'
+                                      : 'Waiting'}
+                        </span>
+                      </div>
+
+                      {isInterrupted ? (
+                        <p className={`mt-1 text-xs leading-5 ${darkMode ? 'text-red-300' : 'text-red-600'
+                          }`}>
+                          The connection to the analysis server was interrupted before this
+                          stage could finish.
+                        </p>
+                      ) : isFallback ? (
+                        <div className={`mt-3 rounded-lg border p-3 ${darkMode
+                          ? 'border-amber-900/70 bg-amber-950/30'
+                          : 'border-amber-200 bg-amber-50'
+                          }`}>
+                          <div className="flex items-start gap-2">
+                            <AlertCircle
+                              size={15}
+                              className="mt-0.5 shrink-0 text-amber-600"
+                            />
+
+                            <div className="min-w-0">
+                              <p className={`text-xs font-semibold ${darkMode ? 'text-amber-300' : 'text-amber-800'
+                                }`}>
+                                Using external research instead
+                              </p>
+
+                              <p className={`mt-1 text-xs leading-5 ${darkMode ? 'text-amber-200/80' : 'text-amber-700'
+                                }`}>
+                                We couldn't retrieve content directly from this website.
+                                This may be due to access restrictions or temporary
+                                network issues. We've continued with external research,
+                                so some findings may be less comprehensive.
+                              </p>
+                            </div>
+                          </div>
+                        </div>
+                      ) : (
+                        <p className={`mt-1 text-xs ${darkMode ? 'text-slate-400' : 'text-slate-500'
+                          }`}>
+                          {stageProgress?.message ?? stage.description}
+                        </p>
+                      )}
+                    </div>
+                  </div>
+                )
+              })}
+            </div>
+          </div>
         )}
 
         {/* Feature cards only appear before analysis */}
@@ -424,8 +832,50 @@ function App() {
             ref={resultsRef}
             className="mt-10 w-full max-w-7xl scroll-mt-6 text-left"
           >
+            {isFullAnalysis(result) ? (
+              <AnalysisDashboard
+                result={result}
+                darkMode={darkMode}
+                onClearResults={handleClearResults}
+              />
+            ) : (
+              <div className={`rounded-2xl border p-6 ${darkMode
+                ? 'border-amber-900 bg-slate-800'
+                : 'border-amber-200 bg-white'
+                }`}>
+                <h2 className="text-lg font-semibold">
+                  Research completed — analysis unavailable
+                </h2>
 
-            <AnalysisDashboard result={result} darkMode={darkMode} onClearResults={handleClearResults} />
+                <p className="mt-2 text-sm">
+                  Website extraction failed, but external research
+                  returned some results.
+                </p>
+
+                <p className="mt-2 text-sm">
+                  Website: {result.website}
+                </p>
+
+                <p className="mt-4 text-sm font-medium">
+                  Research results: {result.research_results.length}
+                </p>
+
+                {result.warnings.length > 0 && (
+                  <ul className="mt-3 list-disc space-y-1 pl-5 text-sm">
+                    {result.warnings.map((warning, index) => (
+                      <li key={index}>{warning}</li>
+                    ))}
+                  </ul>
+                )}
+
+                <button
+                  onClick={handleClearResults}
+                  className="mt-5 rounded-xl bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-700"
+                >
+                  Clear results
+                </button>
+              </div>
+            )}
           </div>
         )}
       </section>

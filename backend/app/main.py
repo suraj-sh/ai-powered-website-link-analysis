@@ -1,6 +1,11 @@
+import asyncio
 import os
+import json
 import logging
-from fastapi import FastAPI, HTTPException
+
+from fastapi import FastAPI
+from fastapi.responses import StreamingResponse
+
 from app.exceptions import (
     ApplicationError,
     WebsiteInputError,
@@ -11,7 +16,8 @@ from app.exceptions import (
     LLMProviderError,
     LLMOutputError
 )
-from app.schemas import LinkAnalysisRequest, AnalysisResponse
+
+from app.schemas import LinkAnalysisRequest
 from app.services.analysis_service import run_link_analysis
 from fastapi.middleware.cors import CORSMiddleware
 
@@ -59,61 +65,146 @@ async def root():
     }
 
 
-@app.post(
-    "/link-analysis",
-    response_model=AnalysisResponse,
-)
-async def link_analysis(request: LinkAnalysisRequest):
+async def analysis_event_generator(url: str):
+
+    yield_queue = asyncio.Queue()
+
+    async def progress_callback(
+        stage: str,
+        status: str,
+        message: str,
+    ) -> None:
+        await yield_queue.put({
+            "stage": stage,
+            "status": status,
+            "message": message,
+        })
+
+    async def run_analysis():
+        try:
+            result = await run_link_analysis(
+                url,
+                progress_callback=progress_callback,
+            )
+
+            await yield_queue.put({
+                "event": "result",
+                "data": result.model_dump(mode="json"),
+            })
+
+        except WebsiteInputError as error:
+            await yield_queue.put({
+                "event": "error",
+                "data": {
+                    "status_code": 400,
+                    "message": str(error),
+                },
+            })
+
+        except WebsiteContentError as error:
+            await yield_queue.put({
+                "event": "error",
+                "data": {
+                    "status_code": 422,
+                    "message": str(error),
+                },
+            })
+
+        except WebsiteTimeoutError as error:
+            await yield_queue.put({
+                "event": "error",
+                "data": {
+                    "status_code": 504,
+                    "message": str(error),
+                },
+            })
+
+        except (WebsiteFetchError, LLMProviderError, LLMOutputError) as error:
+            logger.warning(
+                "Upstream analysis failure: %s",
+                type(error).__name__,
+            )
+
+            await yield_queue.put({
+                "event": "error",
+                "data": {
+                    "status_code": 502,
+                    "message": "An upstream service failed during website analysis.",
+                },
+            })
+
+        except LLMConfigurationError:
+            logger.exception("LLM configuration error")
+
+            await yield_queue.put({
+                "event": "error",
+                "data": {
+                    "status_code": 500,
+                    "message": "The analysis service is not configured correctly.",
+                },
+            })
+
+        except ApplicationError:
+            logger.exception("Unexpected application error")
+
+            await yield_queue.put({
+                "event": "error",
+                "data": {
+                    "status_code": 500,
+                    "message": "An unexpected error occurred during website analysis.",
+                },
+            })
+
+        except Exception:
+            logger.exception("Unexpected error during website analysis")
+
+            await yield_queue.put({
+                "event": "error",
+                "data": {
+                    "status_code": 500,
+                    "message": "An unexpected error occurred during website analysis.",
+                },
+            })
+
+        finally:
+            await yield_queue.put(None)
+
+    task = asyncio.create_task(run_analysis())
 
     try:
-        result = await run_link_analysis(str(request.url))
-        return result
+        while True:
+            event = await yield_queue.get()
 
-    except WebsiteInputError as error:
-        raise HTTPException(
-            status_code=400,
-            detail=str(error),
-        ) from error
+            if event is None:
+                break
 
-    except WebsiteContentError as error:
-        raise HTTPException(
-            status_code=422,
-            detail=str(error),
-        ) from error
+            event_name = event.get("event", "progress")
+            event_data = event.get("data", event)
 
-    except WebsiteTimeoutError as error:
-        raise HTTPException(
-            status_code=504,
-            detail=str(error),
-        ) from error
+            yield (
+                f"event: {event_name}\n"
+                f"data: {json.dumps(event_data)}\n\n"
+            )
 
-    except (WebsiteFetchError, LLMProviderError, LLMOutputError) as error:
-        logger.warning(
-            "Upstream analysis failure: %s",
-            type(error).__name__,
-        )
-        raise HTTPException(
-            status_code=502,
-            detail="An upstream service failed during website analysis.",
-        ) from error
+    finally:
+        if not task.done():
+            task.cancel()
 
-    except LLMConfigurationError as error:
-        logger.exception("LLM configuration error")
-        raise HTTPException(
-            status_code=500,
-            detail="The analysis service is not configured correctly.",
-        ) from error
+        try:
+            await task
+        except asyncio.CancelledError:
+            pass
 
-    except ApplicationError as error:
-        logger.exception("Unexpected application error")
-        raise HTTPException(
-            status_code=500,
-            detail="An unexpected error occurred during website analysis.",
-        ) from error
 
-    except Exception:
-        logger.exception("Unexpected error during website analysis")
-        raise HTTPException(
-            status_code=500,
-            detail="An unexpected error occurred during website analysis.",
-        )
+@app.post("/link-analysis")
+async def link_analysis(request: LinkAnalysisRequest):
+
+    return StreamingResponse(
+        analysis_event_generator(str(request.url)),
+        media_type="text/event-stream",
+        headers={
+            "Cache-Control": "no-cache",
+            "Connection": "keep-alive",
+            "X-Accel-Buffering": "no",
+        },
+    )

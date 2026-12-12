@@ -37,8 +37,8 @@ function ServiceCard({
     return (
         <article
             className={`rounded-2xl border p-6 transition-colors ${darkMode
-                    ? 'border-slate-700 bg-slate-900'
-                    : 'border-slate-200 bg-white'
+                ? 'border-slate-700 bg-slate-900'
+                : 'border-slate-200 bg-white'
                 }`}
         >
             <div className="flex flex-wrap items-center justify-between gap-3">
@@ -51,12 +51,12 @@ function ServiceCard({
 
                 <span
                     className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-medium ${explicitlyMentioned
-                            ? darkMode
-                                ? 'bg-emerald-500/10 text-emerald-400'
-                                : 'bg-emerald-50 text-emerald-700'
-                            : darkMode
-                                ? 'bg-amber-500/10 text-amber-400'
-                                : 'bg-amber-50 text-amber-700'
+                        ? darkMode
+                            ? 'bg-emerald-500/10 text-emerald-400'
+                            : 'bg-emerald-50 text-emerald-700'
+                        : darkMode
+                            ? 'bg-amber-500/10 text-amber-400'
+                            : 'bg-amber-50 text-amber-700'
                         }`}
                 >
                     {explicitlyMentioned ? (
@@ -154,7 +154,7 @@ function ServiceCard({
                 </p>
             </div>
 
-            {service.source_evidence && (
+            {explicitlyMentioned && service.source_evidence && (
                 <div
                     className={`mt-5 border-t pt-4 ${darkMode ? 'border-slate-700' : 'border-slate-100'
                         }`}
@@ -175,8 +175,8 @@ function ServiceCard({
                     </div>
                     <blockquote
                         className={`mt-2 border-l-2 pl-3 text-sm italic leading-6 ${darkMode
-                                ? 'border-slate-600 text-slate-400'
-                                : 'border-slate-200 text-slate-600'
+                            ? 'border-slate-600 text-slate-400'
+                            : 'border-slate-200 text-slate-600'
                             }`}
                     >
                         "{service.source_evidence}"
@@ -216,8 +216,8 @@ export default function ServicesSection({ services, darkMode }: Props) {
 
             <div
                 className={`mb-5 flex items-center justify-between rounded-xl border p-4 ${darkMode
-                        ? 'border-slate-700 bg-slate-900'
-                        : 'border-slate-200 bg-white'
+                    ? 'border-slate-700 bg-slate-900'
+                    : 'border-slate-200 bg-white'
                     }`}
             >
                 <span
@@ -228,15 +228,16 @@ export default function ServicesSection({ services, darkMode }: Props) {
                 </span>
                 <span
                     className={`rounded-full px-3 py-1 text-sm font-semibold ${darkMode
-                            ? 'bg-indigo-500/10 text-indigo-300'
-                            : 'bg-indigo-50 text-indigo-700'
+                        ? 'bg-indigo-500/10 text-indigo-300'
+                        : 'bg-indigo-50 text-indigo-700'
                         }`}
                 >
                     {services.length}
                 </span>
             </div>
 
-            <div className="grid gap-4 md:grid-cols-2">
+            <div className={`grid gap-4 ${services.length === 1 ? 'grid-cols-1' : 'md:grid-cols-2'
+                }`}>
                 {services.map((service, index) => (
                     <ServiceCard
                         key={`${service.service_name}-${index}`}

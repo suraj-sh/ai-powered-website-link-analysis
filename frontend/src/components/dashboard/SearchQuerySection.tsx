@@ -60,8 +60,8 @@ function QueryCard({
 
     return (
         <article className={`rounded-2xl border p-5 ${darkMode
-                ? 'border-slate-700 bg-slate-800'
-                : 'border-slate-200 bg-white'
+            ? 'border-slate-700 bg-slate-800'
+            : 'border-slate-200 bg-white'
             }`}>
             <div className="flex flex-wrap items-center justify-between gap-3">
                 <span className="text-xs font-semibold uppercase tracking-wide text-slate-400">
@@ -93,17 +93,31 @@ function QueryCard({
                 <button
                     onClick={handleCopy}
                     aria-label="Copy search query"
-                    className={`shrink-0 rounded-lg p-2 text-indigo-500 transition ${darkMode ? 'hover:bg-slate-700' : 'hover:bg-indigo-50'
+                    className={`shrink-0 inline-flex items-center gap-1.5 rounded-lg px-2 py-2 text-xs font-medium text-indigo-500 transition ${darkMode ? 'hover:bg-slate-700' : 'hover:bg-indigo-50'
                         }`}
                 >
-                    {copied ? <Check size={17} /> : <Copy size={17} />}
+                    {copied ? (
+                        <>
+                            <Check size={15} />
+                            Copied
+                        </>
+                    ) : (
+                        <>
+                            <Copy size={15} />
+                            Copy
+                        </>
+                    )}
                 </button>
             </div>
 
+            <p className={`mt-2 text-xs ${darkMode ? 'text-slate-500' : 'text-slate-400'}`}>
+                {item.query.length} characters
+            </p>
+
             <div className="mt-5">
                 <span className={`inline-flex rounded-lg px-3 py-1.5 text-xs font-medium ${darkMode
-                        ? 'bg-indigo-950 text-indigo-300'
-                        : 'bg-indigo-50 text-indigo-700'
+                    ? 'bg-indigo-950 text-indigo-300'
+                    : 'bg-indigo-50 text-indigo-700'
                     }`}>
                     {item.intent}
                 </span>
@@ -165,8 +179,8 @@ export default function SearchQuerySection({ queries, darkMode }: Props) {
             </div>
 
             <div className={`mb-5 flex items-center gap-3 rounded-xl border p-4 ${darkMode
-                    ? 'border-indigo-900 bg-indigo-950/50'
-                    : 'border-indigo-100 bg-indigo-50/60'
+                ? 'border-indigo-900 bg-indigo-950/50'
+                : 'border-indigo-100 bg-indigo-50/60'
                 }`}>
                 <Target size={20} className="shrink-0 text-indigo-500" />
                 <p className={`text-sm leading-6 ${darkMode ? 'text-slate-300' : 'text-slate-700'

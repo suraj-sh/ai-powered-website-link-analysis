@@ -29,6 +29,15 @@ class CompetitorSource(BaseModel):
     url: str
     supporting_evidence: str
 
+class CompetitorEvidence(BaseModel):
+    competitor_name: str
+    overview: str
+    reason_for_relevance: str
+    sources: list[CompetitorSource] = Field(default_factory=list)
+
+class CompetitorResearchOutput(BaseModel):
+    competitors: list[CompetitorEvidence] = Field(default_factory=list)
+
 class Competitor(BaseModel):
     name: str
     website: str | None = None
@@ -219,6 +228,44 @@ class AnalysisResponse(BaseModel):
     brand: BrandInfo
     analysis: WebsiteAnalysis
 
+    extraction_status: Literal[
+        "success",
+        "partial",
+        "failed",
+    ] = "success"
+
+    analysis_sources: list[
+        Literal[
+            "first_party",
+            "external_research",
+        ]
+    ] = Field(default_factory=list)
+
+    warnings: list[str] = Field(default_factory=list)
+
+class ExternalResearchResult(BaseModel):
+    title: str
+    url: str
+    content: str
+    score: float | None = None
+
+class ResearchOnlyResponse(BaseModel):
+    success: bool = True
+    status: Literal["research_only"] = "research_only"
+
+    website: str
+
+    extraction_status: Literal["failed"] = "failed"
+
+    analysis_sources: list[
+        Literal["external_research"]
+    ] = Field(default_factory=lambda: ["external_research"])
+
+    research_results: list[ExternalResearchResult] = Field(
+        default_factory=list
+    )
+
+    warnings: list[str] = Field(default_factory=list)
 
 class LLMAnalysisOutput(BaseModel):
     brand: BrandInfo

@@ -4,78 +4,148 @@
     "brand": {
         "name": "Unacademy",
         "category": "EdTech / Online Learning Platform",
-        "summary": "Unacademy is an Indian online learning platform that provides structured courses, live classes, and test preparation resources for over 200 competitive exams, leveraging a network of educators to serve millions of learners."
+        "summary": "Unacademy is a large-scale Indian online learning platform providing structured courses, live classes, and test preparation resources for a wide range of competitive examinations and academic goals."
     },
     "analysis": {
         "competitor_analysis": {
-            "brand_overview": "Unacademy is a major player in the Indian EdTech market, focusing on competitive exam preparation through a subscription-based model that offers live classes, recorded lessons, and practice materials.",
+            "brand_overview": "Unacademy is a prominent Indian EdTech platform focused on competitive exam preparation, offering live classes, recorded video lessons, and practice materials for over 200 exams, including UPSC, IIT JEE, NEET, and various entrance tests.",
             "competitors": [
                 {
-                    "name": "BYJU'S",
+                    "name": "PhysicsWallah",
                     "website": null,
-                    "overview": "A large Indian EdTech company providing online learning programs for K-12 students and competitive exam preparation.",
-                    "strengths": [],
-                    "weaknesses_or_gaps": [],
-                    "sources": [],
-                    "reason_for_relevance": "Direct competitor in the competitive exam preparation and K-12 space with a similar focus on large-scale online learning.",
-                    "evidence_type": "ai_suggested"
-                },
-                {
-                    "name": "Physics Wallah",
-                    "website": null,
-                    "overview": "A fast-growing competitor in the competitive exam prep space, known for aggressive pricing and high-quality faculty.",
-                    "strengths": [],
-                    "weaknesses_or_gaps": [],
-                    "sources": [],
-                    "reason_for_relevance": "Directly targets Unacademy's core market of competitive exam preparation.",
-                    "evidence_type": "ai_suggested"
-                },
-                {
-                    "name": "Vedantu",
-                    "website": null,
-                    "overview": "A live online tutoring platform focused on K-12 and competitive exams, utilizing a proprietary platform for interactive classroom experiences.",
-                    "strengths": [],
-                    "weaknesses_or_gaps": [],
-                    "sources": [],
-                    "reason_for_relevance": "Competes directly in the live online tutoring and competitive exam preparation segments.",
-                    "evidence_type": "ai_suggested"
+                    "overview": "An Indian EdTech platform known for its budget-friendly batches, free lectures, and growing network of offline centers.",
+                    "strengths": [
+                        "Lowest prices",
+                        "Free lecture content",
+                        "Growing offline presence"
+                    ],
+                    "weaknesses_or_gaps": [
+                        "Less educator choice compared to Unacademy",
+                        "Smaller range of exams covered"
+                    ],
+                    "sources": [
+                        {
+                            "title": "Unacademy Review 2026: Pros, Cons & Prices",
+                            "url": "https://www.top5india.com/education-sites/reviews/unacademy",
+                            "supporting_evidence": "Better than Unacademy at: much cheaper batches, free lectures and growing offline centres."
+                        }
+                    ],
+                    "reason_for_relevance": "Direct competitor in the Indian competitive exam preparation market, specifically targeting budget-conscious students.",
+                    "evidence_type": "researched"
                 },
                 {
                     "name": "Testbook",
-                    "website": null,
-                    "overview": "An online platform specifically focused on government job exams such as SSC, Railway, and Banking.",
-                    "strengths": [],
+                    "website": "https://testbook.com",
+                    "overview": "An online platform specializing in test series and preparation for government examinations.",
+                    "strengths": [
+                        "Strong focus on test series"
+                    ],
                     "weaknesses_or_gaps": [],
-                    "sources": [],
-                    "reason_for_relevance": "Competes for the same audience in the government job exam preparation sector.",
-                    "evidence_type": "ai_suggested"
+                    "sources": [
+                        {
+                            "title": "Unacademy Review 2026: Pros, Cons & Prices",
+                            "url": "https://www.top5india.com/education-sites/reviews/unacademy",
+                            "supporting_evidence": "Testbook | Test series | Government exam practice"
+                        }
+                    ],
+                    "reason_for_relevance": "Competes directly for the government exam preparation segment in India.",
+                    "evidence_type": "researched"
                 },
                 {
                     "name": "Khan Academy",
-                    "website": null,
-                    "overview": "A non-profit platform offering free instructional videos and exercises for self-study.",
+                    "website": "https://khanacademy.org",
+                    "overview": "A non-profit platform providing free educational videos and exercises across various subjects.",
+                    "strengths": [
+                        "Completely free",
+                        "High-quality self-study content"
+                    ],
+                    "weaknesses_or_gaps": [
+                        "No live tutoring",
+                        "No exam-specific Indian coaching",
+                        "No personalized coaching"
+                    ],
+                    "sources": [
+                        {
+                            "title": "Unacademy Review 2026: Pros, Cons & Prices",
+                            "url": "https://www.top5india.com/education-sites/reviews/unacademy",
+                            "supporting_evidence": "Better than Unacademy at: completely free learning."
+                        }
+                    ],
+                    "reason_for_relevance": "Serves as an alternative for students seeking free concept practice and foundational learning.",
+                    "evidence_type": "researched"
+                },
+                {
+                    "name": "Allen",
+                    "website": "https://allen.in",
+                    "overview": "A traditional coaching institute with a long track record in classroom-based JEE and NEET preparation.",
+                    "strengths": [
+                        "Long classroom coaching track record"
+                    ],
+                    "weaknesses_or_gaps": [
+                        "Less online flexibility compared to Unacademy"
+                    ],
+                    "sources": [
+                        {
+                            "title": "Unacademy Review 2026: Pros, Cons & Prices",
+                            "url": "https://www.top5india.com/education-sites/reviews/unacademy",
+                            "supporting_evidence": "Better than Unacademy at: a long classroom coaching track record."
+                        },
+                        {
+                            "title": "Unacademy Review 2026: Pros, Cons & Prices",
+                            "url": "https://www.top5india.com/education-sites/reviews/unacademy",
+                            "supporting_evidence": "Allen: for classroom JEE and NEET coaching"
+                        }
+                    ],
+                    "reason_for_relevance": "Competes for the same JEE and NEET student demographic, offering a traditional alternative to Unacademy's online model.",
+                    "evidence_type": "researched"
+                },
+                {
+                    "name": "EduRev",
+                    "website": "https://edurev.in",
+                    "overview": "An Indian EdTech company providing courses, study material, and test preparation for school students and competitive exams.",
+                    "strengths": [
+                        "Comprehensive resources for school and competitive exams"
+                    ],
+                    "weaknesses_or_gaps": [],
+                    "sources": [
+                        {
+                            "title": "Best Unacademy Alternatives & Competitors",
+                            "url": "https://sourceforge.net/software/product/Unacademy/alternatives",
+                            "supporting_evidence": "EduRev (short for Education Revolution) is an Indian educational technology company that operates an online learning platform providing courses, study material, and test preparation resources for school students and candidates preparing for competitive examinations."
+                        }
+                    ],
+                    "reason_for_relevance": "Direct overlap in target audience and service offerings within the Indian competitive exam market.",
+                    "evidence_type": "researched"
+                },
+                {
+                    "name": "Adda247",
+                    "website": "https://adda247.com",
+                    "overview": "Adda247 is an ed-tech platform that provides coaching and study materials specifically tailored for banking and SSC exam aspirants in India.",
                     "strengths": [],
                     "weaknesses_or_gaps": [],
-                    "sources": [],
-                    "reason_for_relevance": "Serves as an alternative for students seeking free educational content, though it lacks the live tutoring and structured test-prep focus of Unacademy.",
-                    "evidence_type": "ai_suggested"
+                    "sources": [
+                        {
+                            "title": "Unacademy Review 2026: Pros, Cons & Prices",
+                            "url": "https://www.top5india.com/education-sites/reviews/unacademy",
+                            "supporting_evidence": "Adda247 | Banking and SSC focus | Banking and SSC aspirants"
+                        }
+                    ],
+                    "reason_for_relevance": "It is a direct competitor to Unacademy in the competitive exam preparation sector, with a specific focus on the banking and SSC segments.",
+                    "evidence_type": "researched"
                 }
             ],
             "brand_strengths": [
-                "Extensive library of over 200+ exam categories",
-                "Large network of educators",
-                "High volume of content consumption (3.2B+ minutes watched)",
-                "Integrated platform features including live polls and doubt clearing"
+                "Wide range of exam coverage",
+                "Extensive educator choice",
+                "Flexible online learning model"
             ],
             "competitive_advantages": [
-                "Accessibility of live and recorded classes across multiple devices",
-                "Comprehensive practice section with mock tests and downloadable lecture notes",
-                "Strong brand trust with over 10 crore learners"
+                "Large library of live and recorded classes",
+                "Interactive features like live polls and doubt clearing"
             ],
             "opportunities": [
-                "Expansion into niche professional development certifications",
-                "Enhanced AI-driven personalized learning paths",
-                "Further integration of offline-online hybrid learning models"
+                "Expanding offline presence to compete with traditional institutes",
+                "Enhancing refund and customer support policies to improve user sentiment"
             ]
         },
         "target_search_queries": [
@@ -85,72 +155,73 @@
                     "Google"
                 ],
                 "intent": "Commercial investigation",
-                "business_relevance": "UPSC CSE is a popular goal on the platform; capturing high-intent searchers is critical.",
+                "business_relevance": "UPSC CSE is a primary goal listed on the Unacademy homepage.",
                 "target_audience": "UPSC aspirants"
             },
             {
-                "query": "Unacademy live classes for NEET UG",
+                "query": "Unacademy live class schedule for NEET UG",
                 "platforms": [
                     "Facebook"
                 ],
-                "intent": "Brand awareness and engagement",
-                "business_relevance": "Promoting live class schedules to students preparing for medical entrance exams.",
-                "target_audience": "NEET UG aspirants"
+                "intent": "Informational",
+                "business_relevance": "Engaging existing or prospective students with current course offerings.",
+                "target_audience": "NEET UG students"
             },
             {
-                "query": "daily study tips for competitive exams",
+                "query": "Unacademy educator tips for IIT JEE preparation",
                 "platforms": [
                     "Instagram"
                 ],
                 "intent": "Informational",
-                "business_relevance": "Building community and brand authority through educational content.",
-                "target_audience": "Students preparing for various competitive exams"
+                "business_relevance": "Showcasing educator expertise to build brand authority.",
+                "target_audience": "IIT JEE aspirants"
             },
             {
-                "query": "career guidance and exam preparation strategies",
+                "query": "Unacademy subscription benefits for banking exams",
                 "platforms": [
                     "LinkedIn"
                 ],
-                "intent": "Professional networking and informational",
-                "business_relevance": "Attracting older students or professionals looking for MBA or government job prep.",
-                "target_audience": "Working professionals and MBA aspirants"
+                "intent": "Commercial",
+                "business_relevance": "Targeting professionals or students looking for structured career-focused learning.",
+                "target_audience": "Banking exam candidates"
             },
             {
-                "query": "latest updates on SSC JE exam dates",
+                "query": "Unacademy daily live class updates",
                 "platforms": [
                     "X"
                 ],
-                "intent": "News and updates",
-                "business_relevance": "Positioning Unacademy as a timely source for exam-related information.",
-                "target_audience": "SSC JE aspirants"
+                "intent": "Navigational",
+                "business_relevance": "Providing real-time updates to the user base.",
+                "target_audience": "Current Unacademy learners"
             }
         ],
         "seo_improvements": {
             "primary_keyword": "online competitive exam preparation",
             "secondary_keywords": [
                 "live classes for UPSC",
-                "NEET UG coaching online",
-                "mock tests for government exams",
+                "IIT JEE online coaching",
+                "NEET UG preparation app",
                 "structured learning courses"
             ],
             "long_tail_keywords": [
-                "best online platform for competitive exam preparation in India",
-                "how to prepare for Bank exams online"
+                "best online platform for government exam preparation",
+                "live doubt clearing sessions for competitive exams"
             ],
             "business_keywords": [
-                "Unacademy subscription",
-                "top educators for competitive exams",
-                "online learning app"
+                "Unacademy",
+                "online learning",
+                "test preparation",
+                "live classes"
             ],
             "title_assessment": "The existing title is clear and descriptive, effectively highlighting the brand name and its value proposition as India's largest learning platform.",
-            "recommended_title": "Unacademy: India's Largest Online Learning Platform for Competitive Exams",
-            "title_keyword": "Online Learning Platform",
+            "recommended_title": "Unacademy: India's Largest Online Learning & Exam Preparation Platform",
+            "title_keyword": "Exam Preparation",
             "title_structure": "Brand Name: Value Proposition | Category",
             "meta_description_assessment": "The existing meta description is functional but could be improved by incorporating more specific keywords related to the exams offered.",
-            "meta_description": "Prepare for UPSC, IIT JEE, NEET UG, and other competitive exams with Unacademy. Access live classes, structured courses, and mock tests from India's top educators.",
+            "meta_description": "Prepare for UPSC, IIT JEE, NEET, and other competitive exams with Unacademy. Access live classes, structured courses, and doubt-clearing sessions from India's top educators.",
             "supporting_content": [
                 "Detailed guides on exam patterns for top 10 competitive exams",
-                "Success stories and testimonials from top-performing learners",
+                "Success stories and testimonials from students who cleared exams using Unacademy",
                 "Comparison articles between different exam preparation strategies"
             ]
         },
@@ -160,25 +231,25 @@
                 "description": "Interactive sessions where students can chat with educators, ask questions, and participate in live polls.",
                 "target_industry": "Education",
                 "target_customer": "Competitive exam aspirants",
-                "main_benefit": "Real-time doubt clearing and engagement",
+                "main_benefit": "Real-time doubt clearing and interactive learning",
                 "identification_basis": "explicitly_mentioned",
-                "source_evidence": "Chat with educators, ask questions, answer live polls, and get your doubts cleared - all while the class is going on"
+                "source_evidence": "Daily live classes Chat with educators, ask questions, answer live polls, and get your doubts cleared - all while the class is going on"
             },
             {
                 "service_name": "Structured Courses",
-                "description": "Organized learning paths for various competitive exams.",
+                "description": "Organized learning paths designed for specific exam preparation.",
                 "target_industry": "Education",
-                "target_customer": "Students preparing for specific exams",
-                "main_benefit": "Comprehensive exam preparation",
+                "target_customer": "Students preparing for competitive exams",
+                "main_benefit": "Comprehensive coverage of exam syllabi",
                 "identification_basis": "explicitly_mentioned",
                 "source_evidence": "Get unlimited access to structured courses & doubt clearing sessions"
             },
             {
-                "service_name": "Practice and Revision",
-                "description": "Access to mock tests and lecture notes shared as PDFs.",
+                "service_name": "Practice and Revision Tools",
+                "description": "Includes mock tests and lecture notes shared as PDFs for revision.",
                 "target_industry": "Education",
-                "target_customer": "Students needing revision materials",
-                "main_benefit": "Reinforcement of learning concepts",
+                "target_customer": "Students preparing for competitive exams",
+                "main_benefit": "Reinforcement of learning and exam readiness",
                 "identification_basis": "explicitly_mentioned",
                 "source_evidence": "Learning isn't just limited to classes with our practice section, mock tests and lecture notes shared as PDFs for your revision"
             }
@@ -188,15 +259,15 @@
                 {
                     "audience": "Competitive Exam Aspirants",
                     "business_type": "Students",
-                    "requirement": "Structured preparation for exams like UPSC, IIT JEE, NEET, and Banking.",
+                    "requirement": "Structured preparation for exams like UPSC, IIT JEE, NEET",
                     "customer_needs": [
-                        "High-quality instruction",
+                        "Comprehensive study material",
                         "Doubt clearing",
                         "Mock tests"
                     ],
                     "challenges": [
                         "High competition",
-                        "Need for structured guidance"
+                        "Complex exam syllabi"
                     ],
                     "interests": [
                         "Career advancement",
@@ -216,14 +287,22 @@
                 "India"
             ],
             "customer_needs": [
-                "Affordable access to top educators",
+                "Affordable access to quality education",
                 "Flexibility to learn anytime/anywhere",
-                "Comprehensive exam coverage"
+                "Expert guidance"
             ],
             "recommended_marketing_segments": [
-                "Students in Tier 2 and Tier 3 cities",
-                "Working professionals preparing for MBA/Government exams"
+                "UPSC aspirants",
+                "Engineering entrance students",
+                "Medical entrance students",
+                "Banking exam candidates"
             ]
         }
-    }
+    },
+    "extraction_status": "success",
+    "analysis_sources": [
+        "first_party",
+        "external_research"
+    ],
+    "warnings": []
 }

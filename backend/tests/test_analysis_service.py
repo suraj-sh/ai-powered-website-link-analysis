@@ -1,11 +1,33 @@
 import pytest
 from unittest.mock import AsyncMock
-from app.schemas import AnalysisResponse, WebsiteContent
 from app.services.analysis_service import run_link_analysis
-from app.schemas import (BrandInfo, Competitor, CompetitorAnalysis, LLMAnalysisOutput,
-                         CompetitorSource, SEOImprovements, ServiceInfo, TargetAudience, WebsiteAnalysis,
+
+from app.schemas import (
+    BrandInfo,
+    Competitor,
+    AnalysisResponse,
+    WebsiteContent,
+    CompetitorAnalysis,
+    LLMAnalysisOutput,
+    CompetitorSource,
+    SEOImprovements,
+    ServiceInfo,
+    TargetAudience,
+    WebsiteAnalysis,
+    ResearchOnlyResponse,
 )
-from app.services.analysis_service import validate_competitor_evidence, validate_service_evidence
+
+from app.services.analysis_service import (
+    validate_competitor_evidence,
+    validate_service_evidence
+)
+
+from app.exceptions import (
+    WebsiteFetchError,
+    WebsiteInputError,
+    LLMProviderError,
+    LLMConfigurationError,
+)
 
 
 def build_test_result(
@@ -696,3 +718,459 @@ def test_competitor_with_empty_supporting_evidence_is_ai_suggested():
 
     assert validated_competitor.evidence_type == "ai_suggested"
     assert validated_competitor.sources == []
+
+
+@pytest.mark.asyncio
+async def test_fallback_analysis_succeeds_with_sufficient_research(
+    monkeypatch,
+):
+    url = "https://example.com"
+
+    extraction_error = WebsiteFetchError(
+        "Website returned HTTP 503."
+    )
+
+    research_results = [
+        {
+            "title": "Company Overview",
+            "url": "https://source-one.com/company",
+            "content": (
+                "Example Company provides software development "
+                "services to businesses across multiple industries. "
+                "Its offerings include web applications and consulting."
+            ),
+            "score": 0.95,
+        },
+        {
+            "title": "Industry Report",
+            "url": "https://source-two.com/industry",
+            "content": (
+                "The software development market includes companies "
+                "providing web applications, enterprise software, "
+                "digital transformation and technology consulting."
+            ),
+            "score": 0.90,
+        },
+    ]
+
+    llm_result = build_test_result(
+        make_service("inferred", None),
+        [
+            make_competitor("Competitor A", "ai_suggested"),
+        ],
+    )
+
+    mock_extract = AsyncMock(side_effect=extraction_error)
+    mock_research = AsyncMock(return_value=research_results)
+    mock_fallback_llm = AsyncMock(return_value=llm_result)
+
+    monkeypatch.setattr(
+        "app.services.analysis_service.extract_website",
+        mock_extract,
+    )
+    monkeypatch.setattr(
+        "app.services.analysis_service.research_competitors",
+        mock_research,
+    )
+    monkeypatch.setattr(
+        "app.services.analysis_service.analyze_website_from_research",
+        mock_fallback_llm,
+    )
+
+    response = await run_link_analysis(url)
+
+    mock_extract.assert_awaited_once_with(url)
+    mock_research.assert_awaited_once_with(url=url)
+    mock_fallback_llm.assert_awaited_once_with(
+        url=url,
+        research_results=research_results,
+    )
+
+    assert response.success is True
+    assert response.website == url
+    assert response.extraction_status == "partial"
+    assert response.analysis_sources == ["external_research"]
+    assert len(response.warnings) > 0
+
+    # First-party services cannot be verified when extraction fails.
+    assert response.analysis.top_services == []
+
+
+@pytest.mark.asyncio
+async def test_fallback_rejects_insufficient_research(
+    monkeypatch,
+):
+    url = "https://example.com"
+
+    extraction_error = WebsiteFetchError(
+        "Website returned HTTP 503."
+    )
+
+    insufficient_results = [
+        {
+            "title": "Company Overview",
+            "url": "https://source-one.com/company",
+            "content": (
+                "This is the only usable research source "
+                "available for the submitted website."
+            ),
+            "score": 0.95,
+        },
+    ]
+
+    mock_extract = AsyncMock(side_effect=extraction_error)
+    mock_research = AsyncMock(return_value=insufficient_results)
+    mock_fallback_llm = AsyncMock()
+
+    monkeypatch.setattr(
+        "app.services.analysis_service.extract_website",
+        mock_extract,
+    )
+    monkeypatch.setattr(
+        "app.services.analysis_service.research_competitors",
+        mock_research,
+    )
+    monkeypatch.setattr(
+        "app.services.analysis_service.analyze_website_from_research",
+        mock_fallback_llm,
+    )
+
+    with pytest.raises(WebsiteFetchError) as exc_info:
+        await run_link_analysis(url)
+
+    assert exc_info.value is extraction_error
+
+    mock_research.assert_awaited_once_with(url=url)
+    mock_fallback_llm.assert_not_awaited()
+
+
+@pytest.mark.asyncio
+async def test_invalid_url_does_not_trigger_fallback(
+    monkeypatch,
+):
+    url = "http://localhost"
+
+    mock_extract = AsyncMock(
+        side_effect=WebsiteInputError(
+            "Local addresses are not allowed."
+        )
+    )
+    mock_research = AsyncMock()
+
+    monkeypatch.setattr(
+        "app.services.analysis_service.extract_website",
+        mock_extract,
+    )
+    monkeypatch.setattr(
+        "app.services.analysis_service.research_competitors",
+        mock_research,
+    )
+
+    with pytest.raises(WebsiteInputError):
+        await run_link_analysis(url)
+
+    mock_extract.assert_awaited_once_with(url)
+    mock_research.assert_not_awaited()
+
+
+@pytest.mark.asyncio
+async def test_fallback_propagates_llm_failure(
+    monkeypatch,
+):
+    url = "https://example.com"
+
+    research_results = [
+        {
+            "title": "Company Overview",
+            "url": "https://source-one.com/company",
+            "content": (
+                "Example Company provides software development "
+                "services to businesses across multiple industries."
+            ),
+            "score": 0.95,
+        },
+        {
+            "title": "Industry Report",
+            "url": "https://source-two.com/industry",
+            "content": (
+                "The software development market includes companies "
+                "providing enterprise software and technology consulting."
+            ),
+            "score": 0.90,
+        },
+    ]
+
+    mock_extract = AsyncMock(
+        side_effect=WebsiteFetchError("Website unavailable.")
+    )
+    mock_research = AsyncMock(return_value=research_results)
+    mock_fallback_llm = AsyncMock(
+        side_effect=LLMConfigurationError("LLM is not configured.")
+    )
+
+    monkeypatch.setattr(
+        "app.services.analysis_service.extract_website",
+        mock_extract,
+    )
+    monkeypatch.setattr(
+        "app.services.analysis_service.research_competitors",
+        mock_research,
+    )
+    monkeypatch.setattr(
+        "app.services.analysis_service.analyze_website_from_research",
+        mock_fallback_llm,
+    )
+
+    with pytest.raises(LLMConfigurationError):
+        await run_link_analysis(url)
+
+    mock_research.assert_awaited_once_with(url=url)
+    mock_fallback_llm.assert_awaited_once()
+
+
+@pytest.mark.asyncio
+async def test_normal_pipeline_returns_success_metadata(
+    monkeypatch,
+):
+    url = "https://example.com"
+
+    website_data = WebsiteContent(
+        url=url,
+        title="Test Company",
+        meta_description="Test company website.",
+        headings=["About Us"],
+        content="We provide website development services.",
+    )
+
+    llm_result = build_test_result(
+        make_service("inferred", None),
+        [
+            make_competitor("Competitor A", "ai_suggested"),
+        ],
+    )
+
+    mock_extract = AsyncMock(return_value=website_data)
+    mock_research = AsyncMock(return_value=[])
+    mock_evidence = AsyncMock(return_value=None)
+    mock_analyze = AsyncMock(return_value=llm_result)
+
+    monkeypatch.setattr(
+        "app.services.analysis_service.extract_website",
+        mock_extract,
+    )
+    monkeypatch.setattr(
+        "app.services.analysis_service.research_competitors",
+        mock_research,
+    )
+    monkeypatch.setattr(
+        "app.services.analysis_service.extract_competitor_evidence",
+        mock_evidence,
+    )
+    monkeypatch.setattr(
+        "app.services.analysis_service.analyze_website",
+        mock_analyze,
+    )
+
+    response = await run_link_analysis(url)
+
+    mock_extract.assert_awaited_once_with(url)
+    mock_research.assert_awaited_once_with(website_data)
+    mock_evidence.assert_awaited_once_with(
+        website_data,
+        [],
+    )
+    mock_analyze.assert_awaited_once_with(
+        website_data,
+        [],
+    )
+
+    assert response.success is True
+    assert response.extraction_status == "success"
+    assert response.analysis_sources == ["first_party"]
+    assert response.warnings == []
+
+
+
+
+@pytest.mark.asyncio
+async def test_fallback_validates_competitor_evidence_from_main_llm(
+    monkeypatch,
+):
+    source_url = "https://example.com/competitors"
+
+    quotation = (
+        "Flipkart is one of India's leading e-commerce sites."
+    )
+
+    research_results = [
+        {
+            "title": "Indian E-commerce Competitors",
+            "url": source_url,
+            "content": (
+                "Flipkart is one of India's leading e-commerce sites. "
+                "It competes with Amazon in the Indian online retail "
+                "marketplace."
+            ),
+            "score": 0.95,
+        },
+        {
+            "title": "Amazon India Business Overview",
+            "url": "https://example.com/amazon",
+            "content": (
+                "Amazon India operates an online marketplace "
+                "offering products across multiple categories."
+            ),
+            "score": 0.90,
+        },
+    ]
+
+    competitor = Competitor(
+        name="Flipkart",
+        website=None,
+        overview="An Indian e-commerce marketplace.",
+        strengths=[],
+        weaknesses_or_gaps=[],
+        sources=[
+            make_competitor_source(
+                title="Indian E-commerce Competitors",
+                url=source_url,
+                supporting_evidence=quotation,
+            )
+        ],
+        reason_for_relevance=(
+            "Competes in the Indian online retail market."
+        ),
+        evidence_type="researched",
+    )
+
+    llm_result = build_test_result(
+        make_service("inferred", None),
+        competitors=[competitor],
+    )
+
+    monkeypatch.setattr(
+        "app.services.analysis_service.extract_website",
+        AsyncMock(
+            side_effect=WebsiteFetchError("Website unavailable")
+        ),
+    )
+
+    monkeypatch.setattr(
+        "app.services.analysis_service.research_competitors",
+        AsyncMock(return_value=research_results),
+    )
+
+    mock_fallback_llm = AsyncMock(return_value=llm_result)
+
+    monkeypatch.setattr(
+        "app.services.analysis_service.analyze_website_from_research",
+        mock_fallback_llm,
+    )
+
+    response = await run_link_analysis(
+        "https://target-company.example"
+    )
+
+    mock_fallback_llm.assert_awaited_once_with(
+        url="https://target-company.example",
+        research_results=research_results,
+    )
+
+    competitors = (
+        response.analysis.competitor_analysis.competitors
+    )
+
+    assert len(competitors) == 1
+
+    result = competitors[0]
+
+    assert result.name == "Flipkart"
+    assert result.evidence_type == "researched"
+    assert len(result.sources) == 1
+    assert result.sources[0].title == (
+        "Indian E-commerce Competitors"
+    )
+    assert result.sources[0].url == source_url
+    assert result.sources[0].supporting_evidence == quotation
+
+    assert response.extraction_status == "partial"
+    assert response.analysis_sources == ["external_research"]
+    assert response.analysis.top_services == []
+
+
+@pytest.mark.asyncio
+async def test_fallback_returns_research_only_when_llm_fails(
+    monkeypatch,
+):
+    research_results = [
+        {
+            "title": "Company Overview",
+            "url": "https://source-one.com/company",
+            "content": (
+                "Example company provides software products "
+                "and services to businesses across multiple industries."
+            ),
+            "score": 0.95,
+        },
+        {
+            "title": "Industry Report",
+            "url": "https://source-two.com/industry",
+            "content": (
+                "The software industry includes several providers "
+                "offering competing products and business solutions."
+            ),
+            "score": 0.90,
+        },
+    ]
+
+    mock_extract = AsyncMock(
+        side_effect=WebsiteFetchError("Website inaccessible")
+    )
+
+    mock_research = AsyncMock(
+        return_value=research_results
+    )
+
+    mock_llm = AsyncMock(
+        side_effect=LLMProviderError("Gemini unavailable")
+    )
+
+    monkeypatch.setattr(
+        "app.services.analysis_service.extract_website",
+        mock_extract,
+    )
+
+    monkeypatch.setattr(
+        "app.services.analysis_service.research_competitors",
+        mock_research,
+    )
+
+    monkeypatch.setattr(
+        "app.services.analysis_service.analyze_website_from_research",
+        mock_llm,
+    )
+
+    response = await run_link_analysis(
+        "https://example.com"
+    )
+
+    assert isinstance(response, ResearchOnlyResponse)
+    assert response.success is True
+    assert response.status == "research_only"
+    assert response.extraction_status == "failed"
+
+    assert response.website == "https://example.com"
+    assert len(response.research_results) == 2
+
+    assert response.research_results[0].title == "Company Overview"
+    assert response.research_results[0].url == (
+        "https://source-one.com/company"
+    )
+    assert response.research_results[0].score == 0.95
+
+    assert any(
+        "AI-generated analysis could not be completed" in warning
+        for warning in response.warnings
+    )
+
+    mock_llm.assert_awaited_once()

@@ -92,3 +92,24 @@ export interface AnalysisResponse {
     brand: BrandInfo
     analysis: WebsiteAnalysis
 }
+
+export interface ExternalResearchResult {
+    title: string
+    url: string
+    content: string
+    score: number | null
+}
+
+export interface ResearchOnlyResponse {
+    success: boolean
+    status: 'research_only'
+    website: string
+    extraction_status: 'failed'
+    analysis_sources: ('external_research')[]
+    research_results: ExternalResearchResult[]
+    warnings: string[]
+}
+
+export type AnalysisResult =
+    | AnalysisResponse
+    | ResearchOnlyResponse

@@ -41,8 +41,8 @@ function KeywordGroup({
                     <span
                         key={`${keyword}-${index}`}
                         className={`rounded-lg border px-3 py-2 text-sm ${darkMode
-                                ? 'border-slate-600 bg-slate-700 text-slate-200'
-                                : 'border-slate-200 bg-slate-50 text-slate-700'
+                            ? 'border-slate-600 bg-slate-700 text-slate-200'
+                            : 'border-slate-200 bg-slate-50 text-slate-700'
                             }`}
                     >
                         {keyword}
@@ -76,8 +76,8 @@ function CopyableText({
 
     return (
         <div className={`rounded-xl border p-4 ${darkMode
-                ? 'border-slate-600 bg-slate-700/60'
-                : 'border-slate-200 bg-slate-50'
+            ? 'border-slate-600 bg-slate-700/60'
+            : 'border-slate-200 bg-slate-50'
             }`}>
             <div className="flex items-center justify-between gap-3">
                 <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">
@@ -103,8 +103,8 @@ function CopyableText({
 
 export default function SEOSection({ seo, darkMode }: Props) {
     const cardClass = `rounded-2xl border p-6 ${darkMode
-            ? 'border-slate-700 bg-slate-800'
-            : 'border-slate-200 bg-white'
+        ? 'border-slate-700 bg-slate-800'
+        : 'border-slate-200 bg-white'
         }`
 
     const headingClass = darkMode ? 'text-slate-100' : 'text-slate-900'
@@ -151,15 +151,15 @@ export default function SEOSection({ seo, darkMode }: Props) {
                     </div>
                 </div>
 
-                <div className={`rounded-xl border p-4 ${darkMode
-                        ? 'border-indigo-900 bg-indigo-950/50'
-                        : 'border-indigo-100 bg-indigo-50/60'
-                    }`}>
-                    <p className="text-xs font-semibold uppercase tracking-wide text-indigo-500">
-                        Primary keyword
-                    </p>
-                    <p className={`mt-2 text-lg font-semibold ${headingClass}`}>
-                        {seo.primary_keyword}
+                <div>
+                    <CopyableText
+                        label="Primary keyword"
+                        value={seo.primary_keyword}
+                        darkMode={darkMode}
+                    />
+
+                    <p className={`mt-2 text-xs ${darkMode ? 'text-slate-500' : 'text-slate-400'}`}>
+                        {seo.primary_keyword.length} characters
                     </p>
                 </div>
 
@@ -220,6 +220,10 @@ export default function SEOSection({ seo, darkMode }: Props) {
                         value={seo.recommended_title}
                         darkMode={darkMode}
                     />
+
+                    <p className={`mt-2 text-xs ${darkMode ? 'text-slate-500' : 'text-slate-400'}`}>
+                        {seo.recommended_title.length} characters
+                    </p>
                 </div>
 
                 <div className="mt-5 grid gap-4 sm:grid-cols-2">
@@ -261,6 +265,10 @@ export default function SEOSection({ seo, darkMode }: Props) {
                         value={seo.meta_description}
                         darkMode={darkMode}
                     />
+
+                    <p className={`mt-2 text-xs ${darkMode ? 'text-slate-500' : 'text-slate-400'}`}>
+                        {seo.meta_description.length} characters
+                    </p>
                 </div>
             </div>
 
@@ -268,8 +276,8 @@ export default function SEOSection({ seo, darkMode }: Props) {
             <div className={`mt-5 ${cardClass}`}>
                 <div className="flex items-center gap-3">
                     <div className={`flex h-10 w-10 items-center justify-center rounded-xl ${darkMode
-                            ? 'bg-amber-950 text-amber-300'
-                            : 'bg-amber-50 text-amber-600'
+                        ? 'bg-amber-950 text-amber-300'
+                        : 'bg-amber-50 text-amber-600'
                         }`}>
                         <Lightbulb size={20} />
                     </div>

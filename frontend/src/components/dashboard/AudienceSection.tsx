@@ -122,11 +122,11 @@ function AudienceCard({
             </div>
 
 
-            <div className="mt-5 grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+            <div className="mt-5 grid grid-cols-1 gap-4">
                 {profile.customer_needs?.length > 0 && (
                     <div className={`rounded-xl border p-4 ${darkMode
-                            ? 'border-slate-700 bg-slate-800/50'
-                            : 'border-slate-200 bg-white'
+                        ? 'border-slate-700 bg-slate-800/50'
+                        : 'border-slate-200 bg-white'
                         }`}>
                         <div className="mb-3 flex items-center gap-2">
                             <Heart size={16} className="text-emerald-600" />
@@ -141,8 +141,8 @@ function AudienceCard({
 
                 {profile.challenges?.length > 0 && (
                     <div className={`rounded-xl border p-4 ${darkMode
-                            ? 'border-slate-700 bg-slate-800/50'
-                            : 'border-slate-200 bg-white'
+                        ? 'border-slate-700 bg-slate-800/50'
+                        : 'border-slate-200 bg-white'
                         }`}>
                         <div className="mb-3 flex items-center gap-2">
                             <AlertCircle size={16} className="text-amber-600" />
@@ -157,8 +157,8 @@ function AudienceCard({
 
                 {profile.interests?.length > 0 && (
                     <div className={`rounded-xl border p-4 ${darkMode
-                            ? 'border-slate-700 bg-slate-800/50'
-                            : 'border-slate-200 bg-white'
+                        ? 'border-slate-700 bg-slate-800/50'
+                        : 'border-slate-200 bg-white'
                         }`}>
                         <div className="mb-3 flex items-center gap-2">
                             <Lightbulb size={16} className="text-indigo-600" />
@@ -240,40 +240,45 @@ export default function AudienceSection({ audience, darkMode }: Props) {
                 <h3 className={`font-semibold ${headingClass}`}>
                     Market overview
                 </h3>
-
                 <div className="mt-6 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-                    <div>
-                        <div className="mb-3 flex items-center gap-2">
-                            <BriefcaseBusiness size={17} className="text-indigo-500" />
-                            <h4 className={`text-sm font-semibold ${labelClass}`}>
-                                Industries
-                            </h4>
+                    {audience.industries?.length > 0 && (
+                        <div>
+                            <div className="mb-3 flex items-center gap-2">
+                                <BriefcaseBusiness size={17} className="text-indigo-500" />
+                                <h4 className={`text-sm font-semibold ${labelClass}`}>
+                                    Industries
+                                </h4>
+                            </div>
+                            <TagList items={audience.industries} darkMode={darkMode} />
                         </div>
-                        <TagList items={audience.industries ?? []} darkMode={darkMode} />
-                    </div>
+                    )}
 
-                    <div>
-                        <div className="mb-3 flex items-center gap-2">
-                            <Users size={17} className="text-indigo-500" />
-                            <h4 className={`text-sm font-semibold ${labelClass}`}>
-                                Business types
-                            </h4>
+                    {audience.business_types?.length > 0 && (
+                        <div>
+                            <div className="mb-3 flex items-center gap-2">
+                                <Users size={17} className="text-indigo-500" />
+                                <h4 className={`text-sm font-semibold ${labelClass}`}>
+                                    Business types
+                                </h4>
+                            </div>
+                            <TagList items={audience.business_types} darkMode={darkMode} />
                         </div>
-                        <TagList items={audience.business_types ?? []} darkMode={darkMode} />
-                    </div>
+                    )}
 
-                    <div>
-                        <div className="mb-3 flex items-center gap-2">
-                            <MapPin size={17} className="text-indigo-500" />
-                            <h4 className={`text-sm font-semibold ${labelClass}`}>
-                                Geographical focus
-                            </h4>
+                    {audience.geographical_focus?.length > 0 && (
+                        <div>
+                            <div className="mb-3 flex items-center gap-2">
+                                <MapPin size={17} className="text-indigo-500" />
+                                <h4 className={`text-sm font-semibold ${labelClass}`}>
+                                    Geographical focus
+                                </h4>
+                            </div>
+                            <TagList
+                                items={audience.geographical_focus}
+                                darkMode={darkMode}
+                            />
                         </div>
-                        <TagList
-                            items={audience.geographical_focus ?? []}
-                            darkMode={darkMode}
-                        />
-                    </div>
+                    )}
                 </div>
             </div>
 

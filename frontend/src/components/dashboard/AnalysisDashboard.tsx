@@ -74,9 +74,21 @@ function CompetitorCard({
                         }`}>
                         {competitor.name}
                     </h3>
-                    <p className="mt-1 text-xs text-slate-400">
-                        {competitor.website || 'Website not verified'}
-                    </p>
+                    {competitor.website ? (
+                        <a
+                            href={competitor.website}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="mt-1 inline-flex items-center gap-1 text-xs text-indigo-600 transition hover:text-indigo-500 dark:text-indigo-400 dark:hover:text-indigo-300"
+                        >
+                            Visit website
+                            <ExternalLink size={12} />
+                        </a>
+                    ) : (
+                        <p className="mt-1 text-xs text-slate-400">
+                            Website not verified
+                        </p>
+                    )}
                 </div>
 
                 <span className={`rounded-full px-3 py-1 text-xs font-medium ${researched
@@ -338,8 +350,9 @@ export default function AnalysisDashboard({ result, darkMode, onClearResults }: 
                         </div>
                     </div>
 
-                    {/* Brand strengths and opportunities */}
-                    <div className="mt-12 grid gap-5 lg:grid-cols-2">
+                    {/* Brand strengths, competitive advantages and opportunities */}
+                    <div className="mt-12 grid gap-5 lg:grid-cols-3">
+                        {/* Brand strengths */}
                         <div className={`rounded-2xl border p-6 ${darkMode
                             ? 'border-slate-700 bg-slate-800'
                             : 'border-slate-200 bg-white'
@@ -348,6 +361,7 @@ export default function AnalysisDashboard({ result, darkMode, onClearResults }: 
                                 }`}>
                                 Brand strengths
                             </h3>
+
                             <ul className="mt-4 space-y-3">
                                 {competitor_analysis.brand_strengths.map((item, index) => (
                                     <li key={index} className={`flex gap-3 text-sm leading-6 ${darkMode ? 'text-slate-300' : 'text-slate-600'
@@ -359,6 +373,35 @@ export default function AnalysisDashboard({ result, darkMode, onClearResults }: 
                             </ul>
                         </div>
 
+                        {/* Competitive advantages */}
+                        <div className={`rounded-2xl border p-6 ${darkMode
+                            ? 'border-slate-700 bg-slate-800'
+                            : 'border-slate-200 bg-white'
+                            }`}>
+                            <h3 className={`font-semibold ${darkMode ? 'text-slate-100' : 'text-slate-900'
+                                }`}>
+                                Competitive advantages
+                            </h3>
+
+                            <ul className="mt-4 space-y-3">
+                                {competitor_analysis.competitive_advantages.length > 0 ? (
+                                    competitor_analysis.competitive_advantages.map((item, index) => (
+                                        <li key={index} className={`flex gap-3 text-sm leading-6 ${darkMode ? 'text-slate-300' : 'text-slate-600'
+                                            }`}>
+                                            <span className="mt-2 h-2 w-2 shrink-0 rounded-full bg-violet-500" />
+                                            {item}
+                                        </li>
+                                    ))
+                                ) : (
+                                    <li className={`text-sm ${darkMode ? 'text-slate-400' : 'text-slate-500'
+                                        }`}>
+                                        No distinct competitive advantages identified.
+                                    </li>
+                                )}
+                            </ul>
+                        </div>
+
+                        {/* Growth opportunities */}
                         <div className={`rounded-2xl border p-6 ${darkMode
                             ? 'border-slate-700 bg-slate-800'
                             : 'border-slate-200 bg-white'
@@ -367,6 +410,7 @@ export default function AnalysisDashboard({ result, darkMode, onClearResults }: 
                                 }`}>
                                 Growth opportunities
                             </h3>
+
                             <ul className="mt-4 space-y-3">
                                 {competitor_analysis.opportunities.map((item, index) => (
                                     <li key={index} className={`flex gap-3 text-sm leading-6 ${darkMode ? 'text-slate-300' : 'text-slate-600'
@@ -387,7 +431,8 @@ export default function AnalysisDashboard({ result, darkMode, onClearResults }: 
                 </>
             )}
 
-            {view === 'json' && <JsonViewer result={result} />}
+            {view === 'json' && <JsonViewer result={result} darkMode={darkMode} />}
+
         </section>
     )
 }

@@ -300,3 +300,90 @@ async def test_research_competitors_without_queries(monkeypatch):
 
     assert results == []
     mock_search.assert_not_awaited()
+
+
+def test_build_research_queries_with_url_only():
+    queries = build_research_queries(
+        url="https://www.notion.so"
+    )
+
+    assert len(queries) == 3
+
+    # Business identification
+    assert '"notion"' in queries[0]
+    assert "business overview" in queries[0]
+
+    # Competitor discovery
+    assert "competitors" in queries[1]
+    assert "alternatives" in queries[1]
+
+    # Market discovery
+    assert "similar companies" in queries[2]
+    assert "market" in queries[2]
+
+
+def test_build_research_queries_without_website_data_or_url():
+    with pytest.raises(ValueError):
+        build_research_queries()
+
+
+def test_build_research_queries_without_website_data():
+    queries = build_research_queries(
+        url="https://www.example.com/about"
+    )
+
+    assert len(queries) == 3
+    assert '"example.com"' in queries[0]
+    assert '"example"' in queries[1]
+    assert "competitors and direct alternatives" in queries[1]
+
+
+def test_build_research_queries_rejects_missing_inputs():
+    with pytest.raises(ValueError):
+        build_research_queries()
+
+
+@pytest.mark.asyncio
+async def test_research_competitors_supports_url_only(monkeypatch):
+    mock_search = AsyncMock(
+        side_effect=[
+            [
+                {
+                    "title": "Example Company Overview",
+                    "url": "https://source-one.com/article",
+                    "content": "Example company provides software.",
+                    "score": 0.95,
+                }
+            ],
+            [
+                {
+                    "title": "Example Competitors",
+                    "url": "https://source-two.com/article",
+                    "content": "Alternative software providers.",
+                    "score": 0.90,
+                }
+            ],
+            [
+                {
+                    "title": "Example Market",
+                    "url": "https://source-three.com/article",
+                    "content": "Companies in the same market.",
+                    "score": 0.85,
+                }
+            ],
+        ]
+    )
+
+    monkeypatch.setattr(
+        tavily_service,
+        "search_web",
+        mock_search,
+    )
+
+    results = await tavily_service.research_competitors(
+        url="https://example.com"
+    )
+
+    assert len(results) == 3
+    assert results[0]["score"] == 0.95
+    assert mock_search.await_count == 3
