@@ -4,6 +4,7 @@ import type { AnalysisResponse, AnalysisResult } from './types'
 import AnalysisDashboard from './components/dashboard/AnalysisDashboard'
 import {
   ArrowRight,
+  ArrowUp,
   Globe,
   Search,
   Sparkles,
@@ -177,6 +178,8 @@ function App() {
     return sessionStorage.getItem('theme') === 'dark'
   })
 
+  const [showBackToTop, setShowBackToTop] = useState(false)
+
   const resultsRef = useRef<HTMLDivElement>(null)
 
   // Scroll to results whenever an analysis becomes available.
@@ -188,6 +191,21 @@ function App() {
       })
     }
   }, [result])
+
+  // Show the back-to-top button after scrolling down.
+  useEffect(() => {
+    const handleScroll = () => {
+      setShowBackToTop(window.scrollY > 300)
+    }
+
+    window.addEventListener('scroll', handleScroll, { passive: true })
+
+    handleScroll()
+
+    return () => {
+      window.removeEventListener('scroll', handleScroll)
+    }
+  }, [])
 
   // Save the latest successful analysis.
   const saveResult = (data: AnalysisResult) => {
@@ -201,6 +219,8 @@ function App() {
     sessionStorage.removeItem(STORAGE_KEY)
     setError('')
     setUrl('')
+    setProgress([])
+    setAnalysisOutcome(null)
 
     window.scrollTo({
       top: 0,
@@ -384,10 +404,15 @@ function App() {
 
   return (
     <main
-      className={`min-h-screen overflow-x-hidden transition-colors duration-300 ${darkMode
-        ? 'bg-slate-950 text-slate-100'
-        : 'bg-slate-50 text-slate-900'
-        }`}
+      className={`flex flex-col transition-colors duration-300 ${
+  result || loading
+    ? 'min-h-dvh overflow-x-clip'
+    : 'h-dvh overflow-hidden'
+} ${
+  darkMode
+    ? 'bg-slate-950 text-slate-100'
+    : 'bg-slate-50 text-slate-900'
+}`}
     >
       {/* Navigation */}
       <nav className="mx-auto flex w-full max-w-7xl items-center justify-between px-6 py-3">
@@ -441,7 +466,11 @@ function App() {
       </nav>
 
       {/* Landing page / Search */}
-      <section className="mx-auto flex min-h-[calc(100svh-64px)] max-w-7xl flex-col items-center px-6 pb-4 pt-1 text-center">
+     <section className={`mx-auto flex w-full max-w-7xl flex-col items-center px-6 pb-4 pt-1 text-center ${
+  result || loading
+    ? 'min-h-[calc(100dvh-64px)]'
+    : 'flex-1'
+}`}>
         <div
           className={`mb-3 inline-flex items-center gap-2 rounded-full border px-4 py-1.5 text-sm font-medium ${darkMode
             ? 'border-indigo-900 bg-indigo-950 text-indigo-300'
@@ -482,6 +511,8 @@ function App() {
             <Globe size={20} className="shrink-0 text-slate-400" />
 
             <input
+              id="website-url"
+              name="websiteUrl"
               type="text"
               value={url}
               aria-invalid={!!error}
@@ -666,8 +697,8 @@ function App() {
                   >
                     {index < totalStages - 1 && (
                       <div
-                        className={`absolute left-[15px] top-8 bottom-0 w-px ${isCompleted || isSkipped || isFallback
-                          ? 'bg-emerald-400'
+                        className={`absolute left-3.75 top-8 bottom-0 w-px ${isCompleted || isSkipped || isFallback
+                          ? 'bg-emerald-500'
                           : darkMode
                             ? 'bg-slate-700'
                             : 'bg-slate-200'
@@ -715,17 +746,21 @@ function App() {
                           {stage.title}
                         </p>
 
-                        <span className={`text-xs font-medium ${isCompleted
-                          ? 'text-emerald-600'
+                        <span className={`text-xs font-bold ${isCompleted
+                          ? 'text-emerald-500'
                           : isActive
                             ? 'text-indigo-600'
                             : isFailed
                               ? 'text-red-600'
                               : isFallback
                                 ? 'text-amber-600'
-                                : darkMode
-                                  ? 'text-slate-500'
-                                  : 'text-slate-400'
+                                : isSkipped
+                                  ? darkMode
+                                    ? 'text-slate-300'
+                                    : 'text-slate-600'
+                                  : darkMode
+                                    ? 'text-slate-400'
+                                    : 'text-slate-500'
                           }`}>
                           {isCompleted
                             ? 'Completed'
@@ -744,11 +779,29 @@ function App() {
                       </div>
 
                       {isInterrupted ? (
-                        <p className={`mt-1 text-xs leading-5 ${darkMode ? 'text-red-300' : 'text-red-600'
+                        <p className={`mt-1 text-sm leading-5 ${darkMode ? 'text-red-300' : 'text-red-600'
                           }`}>
                           The connection to the analysis server was interrupted before this
                           stage could finish.
                         </p>
+                      ) : isSkipped ? (
+                        <div className={`mt-3 rounded-lg border p-3 ${darkMode
+                          ? 'border-slate-700 bg-slate-900/50'
+                          : 'border-slate-200 bg-slate-50'
+                          }`}>
+                          <p className={`text-sm font-semibold ${darkMode ? 'text-slate-200' : 'text-slate-800'
+                            }`}>
+                            Why was this skipped?
+                          </p>
+
+                          <p className={`mt-1 text-sm leading-6 ${darkMode ? 'text-slate-300' : 'text-slate-700'
+                            }`}>
+                            This stage requires content extracted directly from the website.
+                            Since website extraction failed, focused competitor evidence
+                            verification was skipped. Competitor findings are based on
+                            external research instead.
+                          </p>
+                        </div>
                       ) : isFallback ? (
                         <div className={`mt-3 rounded-lg border p-3 ${darkMode
                           ? 'border-amber-900/70 bg-amber-950/30'
@@ -761,12 +814,12 @@ function App() {
                             />
 
                             <div className="min-w-0">
-                              <p className={`text-xs font-semibold ${darkMode ? 'text-amber-300' : 'text-amber-800'
+                              <p className={`text-sm font-semibold ${darkMode ? 'text-amber-300' : 'text-amber-800'
                                 }`}>
                                 Using external research instead
                               </p>
 
-                              <p className={`mt-1 text-xs leading-5 ${darkMode ? 'text-amber-200/80' : 'text-amber-700'
+                              <p className={`mt-1 text-sm leading-6 ${darkMode ? 'text-amber-200/80' : 'text-amber-700'
                                 }`}>
                                 We couldn't retrieve content directly from this website.
                                 This may be due to access restrictions or temporary
@@ -777,7 +830,7 @@ function App() {
                           </div>
                         </div>
                       ) : (
-                        <p className={`mt-1 text-xs ${darkMode ? 'text-slate-400' : 'text-slate-500'
+                        <p className={`mt-1 text-sm ${darkMode ? 'text-slate-300' : 'text-slate-700'
                           }`}>
                           {stageProgress?.message ?? stage.description}
                         </p>
@@ -879,6 +932,74 @@ function App() {
           </div>
         )}
       </section>
+      {showBackToTop && (
+        <button
+          onClick={() =>
+            window.scrollTo({
+              top: 0,
+              behavior: 'smooth',
+            })
+          }
+          aria-label="Back to top"
+          title="Back to top"
+          className={`fixed bottom-6 right-6 z-50 flex h-11 w-11 items-center justify-center rounded-full border shadow-lg transition-all duration-300 hover:-translate-y-1 ${darkMode
+            ? 'border-slate-700 bg-slate-800 text-slate-200 hover:bg-slate-700'
+            : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-100'
+            }`}
+        >
+          <ArrowUp size={20} />
+        </button>
+      )}
+      <footer
+        className={`mt-auto border-t py-6 ${darkMode
+            ? 'border-slate-800 text-slate-400'
+            : 'border-slate-200 text-slate-500'
+          }`}
+      >
+        <div className="mx-auto flex max-w-7xl flex-col items-center justify-between gap-4 px-6 sm:flex-row">
+
+          <p className="text-sm">
+            © {new Date().getFullYear()} SiteIntel. All rights reserved.
+          </p>
+
+          <div className="flex items-center gap-5">
+            <a
+              href="https://github.com/suraj-sh/"
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label="GitHub profile"
+              className="transition-colors hover:text-indigo-500"
+            >
+              <svg
+                role="img"
+                viewBox="0 0 24 24"
+                className="h-4.75 w-4.75 fill-current"
+                aria-label="GitHub"
+              >
+                <path d="M12 .5a12 12 0 0 0-3.79 23.39c.6.11.82-.26.82-.58v-2.23c-3.34.73-4.04-1.42-4.04-1.42-.55-1.39-1.33-1.76-1.33-1.76-1.09-.75.08-.74.08-.74 1.2.08 1.83 1.23 1.83 1.23 1.07 1.83 2.81 1.3 3.5.99.11-.78.42-1.3.76-1.6-2.67-.3-5.47-1.34-5.47-5.95 0-1.32.47-2.39 1.23-3.23-.12-.3-.53-1.53.12-3.18 0 0 1-.32 3.3 1.23a11.5 11.5 0 0 1 6 0c2.29-1.55 3.29-1.23 3.29-1.23.66 1.65.25 2.88.12 3.18.77.84 1.23 1.91 1.23 3.23 0 4.62-2.8 5.64-5.48 5.94.43.37.81 1.1.81 2.22v3.29c0 .32.22.69.83.57A12 12 0 0 0 12 .5Z" />
+              </svg>
+            </a>
+
+            <a
+              href="https://www.linkedin.com/in/surajmhsharma/"
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label="LinkedIn profile"
+              className="transition-colors hover:text-indigo-500"
+            >
+              <svg
+                role="img"
+                viewBox="0 0 24 24"
+                className="h-4.75 w-4.75 fill-current"
+                aria-label="LinkedIn"
+              >
+                <path d="M20.45 2H3.55C2.69 2 2 2.68 2 3.52v16.96c0 .84.69 1.52 1.55 1.52h16.9c.86 0 1.55-.68 1.55-1.52V3.52c0-.84-.69-1.52-1.55-1.52ZM8.01 18.46H5.04V9h2.97v9.46ZM6.52 7.71a1.72 1.72 0 1 1 0-3.44 1.72 1.72 0 0 1 0 3.44Zm12.44 10.75h-2.96v-4.6c0-1.1-.02-2.52-1.54-2.52-1.54 0-1.78 1.2-1.78 2.44v4.68H9.72V9h2.84v1.29h.04c.4-.75 1.36-1.54 2.8-1.54 3 0 3.56 1.97 3.56 4.53v5.18Z" />
+              </svg>
+            </a>
+          </div>
+
+        </div>
+      </footer>
     </main>
   )
 }
