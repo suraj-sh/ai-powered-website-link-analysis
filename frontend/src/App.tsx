@@ -404,15 +404,10 @@ function App() {
 
   return (
     <main
-      className={`flex flex-col transition-colors duration-300 ${
-  result || loading
-    ? 'min-h-dvh overflow-x-clip'
-    : 'h-dvh overflow-hidden'
-} ${
-  darkMode
-    ? 'bg-slate-950 text-slate-100'
-    : 'bg-slate-50 text-slate-900'
-}`}
+      className={`flex min-h-dvh flex-col overflow-x-clip transition-colors duration-300 ${darkMode
+          ? 'bg-slate-950 text-slate-100'
+          : 'bg-slate-50 text-slate-900'
+        }`}
     >
       {/* Navigation */}
       <nav className="mx-auto flex w-full max-w-7xl items-center justify-between px-6 py-3">
@@ -466,11 +461,10 @@ function App() {
       </nav>
 
       {/* Landing page / Search */}
-     <section className={`mx-auto flex w-full max-w-7xl flex-col items-center px-6 pb-4 pt-1 text-center ${
-  result || loading
-    ? 'min-h-[calc(100dvh-64px)]'
-    : 'flex-1'
-}`}>
+      <section className={`mx-auto flex w-full max-w-7xl flex-col items-center px-6 pb-4 pt-1 text-center ${result || loading
+          ? 'min-h-[calc(100dvh-64px)]'
+          : 'flex-1'
+        }`}>
         <div
           className={`mb-3 inline-flex items-center gap-2 rounded-full border px-4 py-1.5 text-sm font-medium ${darkMode
             ? 'border-indigo-900 bg-indigo-950 text-indigo-300'
@@ -507,7 +501,7 @@ function App() {
             : 'border-slate-200 bg-white shadow-slate-200/60'
             }`}
         >
-          <div className="flex flex-1 items-center gap-3 px-4">
+          <div className="flex min-w-0 flex-1 items-center gap-3 px-2 sm:px-4">
             <Globe size={20} className="shrink-0 text-slate-400" />
 
             <input
@@ -527,7 +521,7 @@ function App() {
               onKeyDown={(event) => {
                 if (event.key === 'Enter' && !loading) handleAnalyze()
               }}
-              placeholder="Enter a website URL (e.g. https://example.com)"
+              placeholder="Enter a website URL (e.g. google.com)"
               disabled={loading}
               className={`h-12 w-full min-w-0 bg-transparent text-sm outline-none placeholder:text-slate-400 disabled:opacity-60 ${darkMode
                 ? 'text-slate-100 placeholder:text-slate-500'
@@ -846,7 +840,7 @@ function App() {
         {/* Feature cards only appear before analysis */}
         {!result && (
           <>
-            <div className="mt-9 grid w-full max-w-4xl grid-cols-1 gap-4 text-left sm:grid-cols-3">
+            <div className="mt-6 grid w-full max-w-4xl grid-cols-1 gap-4 text-left sm:grid-cols-3">
               <FeatureCard
                 icon={<Search size={20} />}
                 title="Competitor Research"
@@ -952,8 +946,8 @@ function App() {
       )}
       <footer
         className={`mt-auto border-t py-6 ${darkMode
-            ? 'border-slate-800 text-slate-400'
-            : 'border-slate-200 text-slate-500'
+          ? 'border-slate-800 text-slate-400'
+          : 'border-slate-200 text-slate-500'
           }`}
       >
         <div className="mx-auto flex max-w-7xl flex-col items-center justify-between gap-4 px-6 sm:flex-row">
