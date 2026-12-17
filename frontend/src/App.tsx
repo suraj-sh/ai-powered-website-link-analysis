@@ -181,6 +181,7 @@ function App() {
   const [showBackToTop, setShowBackToTop] = useState(false)
 
   const resultsRef = useRef<HTMLDivElement>(null)
+  const progressRef = useRef<HTMLDivElement>(null)
 
   // Scroll to results whenever an analysis becomes available.
   useEffect(() => {
@@ -191,6 +192,16 @@ function App() {
       })
     }
   }, [result])
+
+  // Scroll to progress when analysis starts.
+  useEffect(() => {
+    if (loading) {
+      progressRef.current?.scrollIntoView({
+        behavior: 'smooth',
+        block: 'start',
+      })
+    }
+  }, [loading])
 
   // Show the back-to-top button after scrolling down.
   useEffect(() => {
@@ -572,13 +583,14 @@ function App() {
 
         {(loading || analysisOutcome !== null) && (
           <div
+            ref={progressRef}
             className={`mt-6 w-full max-w-2xl rounded-2xl border p-5 text-left ${darkMode
               ? 'border-slate-700 bg-slate-800'
               : 'border-slate-200 bg-white'
               }`}
           >
             <div className="mb-6">
-              <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-x-2 gap-y-1">
                 <h3 className={`font-semibold ${darkMode ? 'text-slate-100' : 'text-slate-900'
                   }`}>
                   {analysisOutcome === 'success'
@@ -590,8 +602,7 @@ function App() {
                         : 'Analysing your website'}
                 </h3>
 
-                <span className={`text-xs font-medium ${darkMode ? 'text-indigo-400' : 'text-indigo-600'
-                  }`}>
+                <span className={`shrink-0 whitespace-nowrap text-right text-xs font-medium ${darkMode ? 'text-indigo-400' : 'text-indigo-600'}`}>
                   {analysisOutcome === 'success'
                     ? 'All results generated'
                     : analysisOutcome === 'partial'
@@ -734,13 +745,13 @@ function App() {
                         : ''
                         }`}
                     >
-                      <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-x-2 gap-y-1">
                         <p className={`text-sm font-medium ${darkMode ? 'text-slate-200' : 'text-slate-800'
                           }`}>
                           {stage.title}
                         </p>
 
-                        <span className={`text-xs font-bold ${isCompleted
+                        <span className={`shrink-0 whitespace-nowrap text-right text-xs font-bold ${isCompleted
                           ? 'text-emerald-500'
                           : isActive
                             ? 'text-indigo-600'
